@@ -12,7 +12,7 @@ title: "Accelerator Atlas"
 
 Every accelerator this guide discusses, on one chart and in one table. The x-axis is memory bandwidth, the y-axis is dense tensor throughput, and the dashed diagonals are lines of constant **ridge point**: the arithmetic intensity (FLOP per byte) an operation needs before it stops waiting on memory ([Chapter 11](./11_memory_wall_and_bandwidth.md)). Read the chart from bottom-left to top-right and the history of the last decade is visible: compute has climbed faster than bandwidth, so each new generation lands on a higher ridge-point line than the one before it.
 
-<div class="lab" data-lab="atlas"><noscript><div class="lab-noscript">The atlas needs JavaScript. The raw data is in <a href="https://github.com/karam-nus/chips/blob/main/assets/data/accelerators.json">assets/data/accelerators.json</a>.</div></noscript></div>
+<div class="lab" data-lab="atlas"><noscript><div class="lab-noscript">The atlas needs JavaScript. The raw data is in <a href="https://github.com/divine-benevolence/chips/blob/main/assets/data/accelerators.json">assets/data/accelerators.json</a>.</div></noscript></div>
 
 <div class="callout note">
 <span class="callout-title">How to read the numbers</span>
@@ -36,7 +36,7 @@ Every accelerator this guide discusses, on one chart and in one table. The x-axi
 
 ## Maintaining the data
 
-The atlas, the roofline lab, the "will it fit?" lab and the generated figures all read one file: [`assets/data/accelerators.json`](https://github.com/karam-nus/chips/blob/main/assets/data/accelerators.json). To add a chip, append one object with its primary source in `source` and any caveat in `notes`; nothing else needs to change.
+The atlas, the roofline lab, the "will it fit?" lab and the generated figures all read one file: [`assets/data/accelerators.json`](https://github.com/divine-benevolence/chips/blob/main/assets/data/accelerators.json). To add a chip, append one object with its primary source in `source` and any caveat in `notes`; nothing else needs to change.
 
 ---
 
