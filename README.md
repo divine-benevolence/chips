@@ -365,8 +365,8 @@ Every chapter follows a **What → Why → Which → When → Where** rhythm, an
 ### Keeping it honest
 
 - **Dense numbers only.** Throughput figures exclude the 2:4 sparsity bonus vendors often fold into headlines; every chip in the [atlas](./atlas.md) links to its primary source.
-- **One data file.** The atlas, the roofline and fit labs, and the memory-wall figure all read [`assets/data/accelerators.json`](https://github.com/karam-nus/chips/blob/main/assets/data/accelerators.json).
-- **Generated, checked artefacts.** `python3 tools/build_flowcharts.py --check`, `python3 tools/make_figures.py --check` and `node tools/test_labs.js` keep the flowcharts, figures and labs in sync with their sources. Authoring conventions are in [PROMPT.md](https://github.com/karam-nus/chips/blob/main/PROMPT.md).
+- **One data file.** The atlas, the roofline and fit labs, and the memory-wall figure all read [`assets/data/accelerators.json`](https://github.com/divine-benevolence/chips/blob/main/assets/data/accelerators.json).
+- **Generated, checked artefacts.** `python3 tools/build_flowcharts.py --check`, `python3 tools/make_figures.py --check` and `node tools/test_labs.js` keep the flowcharts, figures and labs in sync with their sources. Authoring conventions are in [PROMPT.md](https://github.com/divine-benevolence/chips/blob/main/PROMPT.md).
 
 ## 📝 Changelog
 
@@ -380,6 +380,6 @@ Every chapter follows a **What → Why → Which → When → Where** rhythm, an
 
 ## 🧭 More Guides in This Family
 
-Same theme, same first-principles approach: [Quantization](https://github.com/karam-nus/quantization) · [Model Optimization](https://github.com/karam-nus/model-optimization) · [Vectorization](https://github.com/karam-nus/vectorization) · [Inference](https://github.com/karam-nus/inference) · [Training](https://github.com/karam-nus/training) · [Networking](https://github.com/karam-nus/networking) · [NVIDIA](https://github.com/karam-nus/nvidia) · [Programming](https://github.com/karam-nus/programming) — all collected at [karam-nus.github.io](https://karam-nus.github.io/).
+Same theme, same first-principles approach: [Quantization](https://github.com/divine-benevolence/quantization) · [Model Optimization](https://github.com/divine-benevolence/model-optimization) · [Vectorization](https://github.com/divine-benevolence/vectorization) · [Inference](https://github.com/divine-benevolence/inference) · [Training](https://github.com/divine-benevolence/training) · [Networking](https://github.com/divine-benevolence/networking) · [NVIDIA](https://github.com/divine-benevolence/nvidia) · [Programming](https://github.com/divine-benevolence/programming) — all collected at [divine-benevolence.github.io](https://divine-benevolence.github.io/).
 
 *Last updated: November 2026 · Built with Jekyll, deployed on GitHub Pages.*
