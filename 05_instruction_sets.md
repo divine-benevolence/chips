@@ -280,7 +280,7 @@ VPDPBUSD zmm0, zmm1, zmm2
   ; This is exactly the quantized dot product in INT8 GEMM
 ```
 
-**AMX** (Advanced Matrix Extensions, Intel Sapphire Rapids 2023+): eight 2D tile registers, each up to 16 rows × 64 bytes (1 KiB). One `TDPBSSD` (INT8) or `TDPBF16PS` (BF16) instruction multiplies two tiles and accumulates into a third, essentially a tiny matrix unit built into each core. The [vectorization guide](https://karam-nus.github.io/vectorization/16_matrix_engines.html) measures AMX at about 13× AVX-512 on one core.
+**AMX** (Advanced Matrix Extensions, Intel Sapphire Rapids 2023+): eight 2D tile registers, each up to 16 rows × 64 bytes (1 KiB). One `TDPBSSD` (INT8) or `TDPBF16PS` (BF16) instruction multiplies two tiles and accumulates into a third, essentially a tiny matrix unit built into each core. The [vectorization guide](https://divine-benevolence.github.io/vectorization/16_matrix_engines.html) measures AMX at about 13× AVX-512 on one core.
 
 **SME** (Scalable Matrix Extension, Arm) does the same job differently: instead of fixed tiles it computes outer products of two SVE vectors into a square ZA array whose size scales with the vector length.
 
