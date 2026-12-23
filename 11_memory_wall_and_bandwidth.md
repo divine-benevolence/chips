@@ -1,18 +1,16 @@
 ---
-title: "Chapter 11 — The Memory Wall & Bandwidth"
+title: "The memory wall"
+tease: "the chip can calculate faster than it can be fed"
+dek: "Arithmetic got cheap much faster than fetching did. For most language-model work, the chip is waiting for data."
+ten: "Imagine a chef who can chop a thousand carrots a minute, and a helper who brings one carrot at a time. Buying a faster knife does not help. You need more helpers, a bigger basket, or smaller carrots. In big AI chips the chef is almost always waiting for the helper."
+try: "Move twenty marbles from one bowl to another with a teaspoon, then with a cup. The counting is easy. The carrying takes the time."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 11 — The Memory Wall & Bandwidth
 
 You have just read how memory hierarchies are structured ([Chapter 9](./09_memory_types.md)) and how the operating system manages them ([Chapter 10](./10_memory_management.md)). Now we ask the question that ties everything together for machine learning: **how fast can data actually move, and when does that speed — not compute — become the bottleneck?**
 
 The answer lies in one of the most important phenomena in computer architecture: the **memory wall**. Compute throughput has grown faster than memory bandwidth for decades. The gap between what hardware *can calculate* and what memory *can supply* has widened into a chasm. For AI inference — especially LLM token generation — this is not background trivia. It is *the* governing constraint on your system. Every quantization decision, every batching strategy, every kernel fusion trick is, at root, a response to the memory wall.
 
 > **The one-sentence version:** A hardware kernel is either limited by the speed at which it can do arithmetic (compute-bound) or the speed at which it can read and write memory (memory-bound), and for almost all LLM inference the answer is memory — which is why streaming fewer bytes (quantization, sparsity) speeds things up even when it adds computation.
-
----
 
 ## The Memory Wall
 
@@ -31,7 +29,7 @@ For accelerators the wall shows up as a ridge point (peak FLOP/s ÷ bandwidth, d
 
 At a fixed precision the ridge drifts up slowly; each new low-precision format then makes it jump, because it doubles the math per byte of silicon without making memory any faster. Over twenty years of server hardware, Gholami et al. measured peak FLOP/s growing **3.0× every two years** against **1.6×** for DRAM bandwidth and **1.4×** for interconnect bandwidth. Today an H100 can do ~295 BF16 operations, and a B300 ~1,875 FP4 operations, for every byte it fetches from HBM.
 
-<figure class="figure"><img src="./assets/images/memory_wall.svg" alt="Chart of peak tensor FLOP/s and memory bandwidth for NVIDIA datacenter GPUs from V100 to Rubin, both indexed to V100, showing compute growing much faster than bandwidth" loading="lazy"><figcaption>Compute and bandwidth of each generation relative to V100 (log scale), from <code>assets/data/accelerators.json</code>. The widening gap is the memory wall.</figcaption></figure>
+<figure class="figure">{% include figs/memory_wall.svg %}<figcaption>Compute and bandwidth of each generation relative to V100 (log scale), from <code>assets/data/accelerators.json</code>. The widening gap is the memory wall.</figcaption></figure>
 
 > The memory wall is not a temporary engineering gap that will be closed next year. It reflects a deep physical asymmetry: transistors do arithmetic cheaply; moving electrical charge across long wires is expensive in energy and time. Memory is inherently less parallel than logic.
 
@@ -75,8 +73,6 @@ The energy bill makes the same point. On Horowitz's widely cited 45 nm measureme
 
 Absolute picojoules have fallen several-fold since 45 nm, but wires shrink more slowly than transistors, so the *ratio* between moving data and computing on it has not improved. Every technique in Parts IV–VI either moves fewer bytes or reuses each byte more times.
 
----
-
 ## Bandwidth vs Latency — and How Latency Is Hidden
 
 Before going further, we need to be precise about two often-confused terms.
@@ -112,8 +108,6 @@ A helpful analogy: a highway and a racing motorcycle. The highway has high *band
 **For large ML workloads, bandwidth is almost always what matters,** because we are streaming enormous arrays sequentially. A single matrix multiply reads $M \times K$ bytes from one operand and $K \times N$ bytes from another — at large sizes, this is gigabytes, and we can pipeline the requests to keep the memory bus saturated. Latency is hidden by **parallelism and prefetching**: the GPU launches thousands of concurrent threads, so while one warp is stalled waiting for a memory response, hundreds of others are computing. The latency becomes invisible behind the queue depth. This is called **latency hiding through throughput**, and it is one of the central architectural principles behind the GPU's success at DNN workloads.
 
 > **Latency still matters in two places:** (1) small, irregular accesses (sparse index lookups, tree traversal, embedding tables) where you cannot pipeline, and (2) LLM decode, where each token must wait for the previous one: thousands of short, dependent steps, each paying kernel-launch and synchronization latency. (KV-cache reads are scattered across pages, but each page is a contiguous block, so they still stream reasonably well.)
-
----
 
 ## Arithmetic Intensity and the Roofline Model
 
@@ -180,13 +174,9 @@ Let's verify with our matmul example:
 - $M=N=K=4096$, FP16: AI ≈ 1,365 FLOP/byte → **compute-bound** (good, this is the training workload)
 - $M=1, N=4096, K=4096$ (a single-token GEMV during LLM decode): AI ≈ 1 FLOP/byte → **memory-bound** (the decode bottleneck)
 
----
-
 Try it: pick a chip and a workload, and slide the batch size until the point crosses the ridge.
 
 <div class="lab" data-lab="roofline"><noscript><div class="lab-noscript">The roofline lab needs JavaScript.</div></noscript></div>
-
----
 
 ## Classifying ML Operations by Arithmetic Intensity
 
@@ -194,17 +184,14 @@ Try it: pick a chip and a workload, and slide the batch size until the point cro
 <div class="diagram-title">ML Operations on the Roofline (H100 BF16, AI* ≈ 295 FLOP/byte)</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card red">
-    <div class="card-icon">🧠</div>
     <div class="card-title">Memory-Bound (AI &lt; 295)</div>
     <div class="card-desc">Elementwise ops (~0.2–1), LayerNorm (~1–5), Softmax (~1–3), Embedding lookup (~0.5), GEMV batch=1 (~1), decode attention over the KV cache (~1–8: it equals the GQA group size, independent of batch)</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">⚖️</div>
     <div class="card-title">Near Ridge (AI ~ 100–400)</div>
     <div class="card-desc">Small GEMMs (M=32 in GEMM), batched decode (batch=16–32), attention with long seqlens, small convolutions</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">💻</div>
     <div class="card-title">Compute-Bound (AI &gt; 295)</div>
     <div class="card-desc">Large GEMMs (M=N=K≥1024 in FP16), training forward/backward passes (large batch), large convolutions</div>
   </div>
@@ -223,8 +210,6 @@ AI ≈ 0.5–2 FLOP/byte. Solidly memory-bound.
 **GEMM (large, square):** As derived above, AI ≈ $M/3$ for $M=N=K$, so $M=4096$ gives AI ≈ 1365 FLOP/byte. Compute-bound.
 
 **GEMV at batch=1 (LLM decode):** $y = Wx$, $W \in \mathbb{R}^{N \times K}$: $2NK$ FLOPs, $(NK + N + K) \times 2$ bytes. For large $N,K$, AI ≈ $\frac{2NK}{2NK} = 1$ FLOP/byte. Memory-bound.
-
----
 
 ## The Key Insight: Why LLM Decode Is Memory-Bandwidth-Bound
 
@@ -265,8 +250,6 @@ At batch=1024: AI ≈ 1024 FLOP/byte (compute-bound — weight-reading is amorti
 Two caveats keep this from being the whole story. It describes the *weight* GEMMs only: attention over the KV cache gains nothing from batching, because every sequence reads its own cache. And it assumes BF16 weights; with FP8 weights the same batch reaches twice the intensity.
 
 This is why **continuous batching** and large batch sizes are so important for inference serving. It is not primarily about better GPU utilization in a vague sense — it is about moving arithmetic intensity past the ridge point.
-
----
 
 ## Python: Arithmetic Intensity Calculator
 
@@ -400,8 +383,6 @@ for b in [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]:
 
 Note that INT8 at batch=1 is still memory-bound (AI ≈ 2 vs ridge ≈ 295), but it **halves the byte count** — so you get ~2× throughput at the same bandwidth. That is the mechanism behind quantization speedups for decode.
 
----
-
 ## Operator Fusion and Why It Helps
 
 When you chain multiple memory-bound operations — LayerNorm followed by a dropout followed by an add — the naive implementation reads and writes the full tensor for each step:
@@ -414,8 +395,6 @@ Fused:  HBM ──────────────────────�
 Operator fusion (as done in FlashAttention, Triton kernels, torch.compile + inductor) keeps the intermediate results in SRAM (the GPU's on-chip "L1 cache" / shared memory — up to 228 KB of shared memory per SM on H100) instead of bouncing them through HBM. The effective arithmetic intensity rises dramatically, because the numerator (FLOPs) stays the same but the denominator (HBM bytes) shrinks.
 
 **FlashAttention** is the canonical example: the naive softmax attention reads/writes $O(T^2)$ bytes to HBM (the $T \times T$ attention score matrix, $T$ = sequence length). FlashAttention tiles the computation so intermediate scores live in SRAM, reducing HBM traffic to $O(T)$ — a massive win for long sequences.
-
----
 
 ## Diagnosing a Slow Kernel
 
@@ -453,8 +432,6 @@ The roofline tells you which wall you are under; a profiler tells you where you 
 <span class="callout-title">Ponder</span>
 <p>Low-precision formats raise the ridge point every generation (B300's FP4 ridge is ~1,875 FLOP/byte). For a serving system whose batch size is set by latency targets, does a newer GPU make decode more or less efficient in percentage-of-peak terms, and what does that imply about which upgrades actually pay off?</p>
 </div>
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -494,8 +471,6 @@ The practical upshot, stated plainly:
 2. **LLM prefill is compute-bound** (long sequences, large GEMMs). FlashAttention's memory savings are more important here than for decode.
 3. **Training is compute-bound** for large GEMM workloads. The bottleneck is tensor core utilization; FP8 saves a factor of 2 in bandwidth but the gain is primarily in compute throughput (BF16 → FP8 doubles tensor core throughput on H100).
 4. **Activation memory limits training batch size and sequence length.** Full activation checkpointing trades roughly 20–33 % extra compute (a second forward pass) for a large cut in stored activations; *selective* recomputation re-runs only the cheap, memory-hungry parts such as attention softmax.
-
----
 
 ## Key Takeaways
 
@@ -545,9 +520,3 @@ The practical upshot, stated plainly:
 | Making Deep Learning Go Brrrr From First Principles | H. He, 2022 | [horace.io/brrr_intro.html](https://horace.io/brrr_intro.html) | Overhead-, memory- and compute-bound regimes |
 | FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness | T. Dao et al., NeurIPS 2022 | [arxiv.org/abs/2205.14135](https://arxiv.org/abs/2205.14135) | Tiling attention to keep the T×T matrix out of HBM |
 | Reducing Activation Recomputation in Large Transformer Models | V. Korthikanti et al., MLSys 2023 | [arxiv.org/abs/2205.05198](https://arxiv.org/abs/2205.05198) | Selective recomputation and activation-memory formulas |
-
----
-
-**Next:** [Chapter 12 — Buses & Interconnects](./12_buses_and_interconnects.md) — We follow data as it moves between chips — from on-chip NoC fabrics to PCIe, NVLink, and cluster-scale networks.
-
-[← Back to Table of Contents](./README.md)

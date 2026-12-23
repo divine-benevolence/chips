@@ -1,14 +1,9 @@
 ---
-title: "Accelerator Atlas"
+title: The accelerator atlas
+dek: "Twenty-six chips on one chart and in one table: arithmetic, bandwidth, memory and power, each with its source."
+bodyclass: no-terms
+wide: true
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Accelerator Atlas
-
-> *"In God we trust. All others must bring data."* — attributed to W. Edwards Deming
-
-## Overview
 
 Every accelerator this guide discusses, on one chart and in one table. The x-axis is memory bandwidth, the y-axis is dense tensor throughput, and the dashed diagonals are lines of constant **ridge point**: the arithmetic intensity (FLOP per byte) an operation needs before it stops waiting on memory ([Chapter 11](./11_memory_wall_and_bandwidth.md)). Read the chart from bottom-left to top-right and the history of the last decade is visible: compute has climbed faster than bandwidth, so each new generation lands on a higher ridge-point line than the one before it.
 
@@ -36,8 +31,4 @@ Every accelerator this guide discusses, on one chart and in one table. The x-axi
 
 ## Maintaining the data
 
-The atlas, the roofline lab, the "will it fit?" lab and the generated figures all read one file: [`assets/data/accelerators.json`](https://github.com/divine-benevolence/chips/blob/main/assets/data/accelerators.json). To add a chip, append one object with its primary source in `source` and any caveat in `notes`; nothing else needs to change.
-
----
-
-**Next:** [Appendix A — How Chips Are Made](./appendix_a_how_chips_are_made.md): from sand to a packaged die, with the yield lab.
+The atlas, the roofline lab, the "will it fit?" lab and the generated figures all read one file: [`accelerators.json`](https://github.com/divine-benevolence/chips/blob/main/assets/data/accelerators.json). To add a chip, append one object with its primary source in `source` and any caveat in `notes`; nothing else needs to change.

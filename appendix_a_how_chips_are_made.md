@@ -1,10 +1,10 @@
 ---
-title: "Appendix A — How Chips Are Made"
+title: "How chips are made"
+tease: "sand, light, and a few hundred steps in clean air"
+dek: "Grow a crystal, slice it, then paint, expose, etch and fill, layer by layer, until a city stands on a disc of silicon."
+ten: "First melt very clean sand and grow a shiny crystal as long as a person. Slice it like salami. Then shine a picture onto a slice, wash away what should go, and fill the gaps with metal. Do that again and again, dozens of layers. One speck of dust can ruin a chip, so everybody wears a white suit."
+try: "Cut a stencil from paper and dab paint through it. Then a second stencil on top in another colour. How hard is it to line them up?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix A — How Chips Are Made
 
 Chapter 1 established what a chip *is* — billions of transistors etched into silicon, wired together by metal. This appendix asks the harder question: *how do you actually make one?* The answer involves growing crystals the size of a person, polishing surfaces flat to atomic precision, printing patterns smaller than a virus with light that is nearly X-ray, and repeating those patterns dozens of times to build a 3D stack that is simultaneously the most complex and most mass-produced object humanity has ever made.
 
@@ -55,8 +55,6 @@ The whole journey on one page; each box is a section below.
 <div class="fc-caption">The ring in the middle runs once per mask layer, dozens of times for a leading-edge logic wafer, which is why a wafer spends roughly three months in the fab.</div>
 </div>
 <!-- /flowchart:fab_loop -->
-
----
 
 ## From Sand to Wafer: The Starting Material
 
@@ -109,9 +107,7 @@ The cylindrical ingot is trimmed, then sliced into wafers using a **diamond wire
 | Wafer thickness | ~775 µm |
 | Final surface roughness | < 0.1 nm RMS |
 | Wafers per ingot | ~1,000–2,000 (a ~1.7 m body at ~1 mm per wafer including saw kerf) |
-| Wafer cost (300 mm, polished) | ~$100–$200 per blank wafer |
-
----
+| Wafer cost (300 mm, polished) | ~<span class="usd">$</span>100–<span class="usd">$</span>200 per blank wafer |
 
 ## The Fabrication Environment: The Cleanroom
 
@@ -124,8 +120,6 @@ Maintaining this requires:
 - Workers wearing full-body "bunny suits" to shed zero contamination
 
 Temperature (±0.01 °C), humidity (±0.5 %), and vibration are also tightly controlled: a photolithography tool requires a vibration-isolated table because nanometer-scale exposures cannot tolerate any floor vibration.
-
----
 
 ## The Patterning Loop: Building Layers One at a Time
 
@@ -152,7 +146,7 @@ Fabrication is an **iterative process**. A single "layer" of the chip requires e
 
 Let's walk through each step in detail.
 
----
+<div class="lab" data-lab="litho"></div>
 
 ## Photolithography: Printing at the Nanoscale
 
@@ -193,7 +187,7 @@ But even immersion with 193 nm cannot print the 5–10 nm features needed for mo
 
 Multi-patterning works, but at a steep cost: more process steps, more masks, more cycle time, tighter overlay requirements, and higher error accumulation. A single layer that once took one exposure now takes 4–8 process steps.
 
-### EUV: The $200 Million Machine That Changed Everything
+### EUV: The <span class="usd">$</span>200 Million Machine That Changed Everything
 
 **Extreme Ultraviolet (EUV) lithography** uses light at **13.5 nm** wavelength — nearly 15× shorter than ArF. At this wavelength, almost every material absorbs light (air itself is opaque to EUV), which is what makes EUV so difficult:
 
@@ -210,18 +204,16 @@ Multi-patterning works, but at a steep cost: more process steps, more masks, mor
   </div>
   <div class="diagram-card green">
     <div class="card-title">Vacuum Environment</div>
-    <div class="card-desc">The entire optical path must be in high vacuum (~10⁻⁶ mbar). The tool is roughly the size of a school bus — ~150 tonnes. A single tool costs ~$200M; the NA = 0.55 "High-NA" EXE:5000 series costs about $380M. Intel plans to use High-NA first, on its 14A node (2027–28); TSMC has said it does not need it through 2029.</div>
+    <div class="card-desc">The entire optical path must be in high vacuum (~10⁻⁶ mbar). The tool is roughly the size of a school bus — ~150 tonnes. A single tool costs ~<span class="usd">$</span>200M; the NA = 0.55 "High-NA" EXE:5000 series costs about <span class="usd">$</span>380M. Intel plans to use High-NA first, on its 14A node (2027–28); TSMC has said it does not need it through 2029.</div>
   </div>
   <div class="diagram-card orange">
     <div class="card-title">Mask Complexity</div>
-    <div class="card-desc">EUV masks are reflective (not transmissive), requiring special handling and pellicle development (a thin membrane to protect from particles). A single EUV mask costs ~$300K–$500K.</div>
+    <div class="card-desc">EUV masks are reflective (not transmissive), requiring special handling and pellicle development (a thin membrane to protect from particles). A single EUV mask costs ~<span class="usd">$</span>300K–<span class="usd">$</span>500K.</div>
   </div>
 </div>
 </div>
 
 **The ASML monopoly**: ASML in Veldhoven, Netherlands, is the only company in the world that manufactures EUV scanners. This was not inevitable — it emerged from decades of sustained investment and the consolidation of critical subsystems (laser source from Trumpf/Cymer, optics from Zeiss). Today there is no substitute. A country's access to leading-edge fabs is gated entirely by access to ASML's EUV machines. (See [Appendix B](./appendix_b_foundry_ecosystem.md) and [Chapter 35](./35_where_the_industry_is_headed.md) for the geopolitical implications.)
-
----
 
 ## Etch
 
@@ -243,8 +235,6 @@ After exposure and development, the photoresist leaves a patterned template. **E
 
 The result is **anisotropic** etching: deep, vertical sidewalls with minimal undercutting. Modern **Atomic Layer Etching (ALE)** removes material one monolayer at a time with atomic precision.
 
----
-
 ## Ion Implantation: Doping on Demand
 
 As introduced in [Chapter 1](./01_what_is_a_chip.md), transistors require precisely doped regions: n-type wells, p-type wells, source/drain regions, halo doping. Rather than relying on diffusion (the old method, impossible to control at nanometer scales), modern fabs use **ion implantation**:
@@ -256,8 +246,6 @@ As introduced in [Chapter 1](./01_what_is_a_chip.md), transistors require precis
 5. A post-implant **anneal** (rapid thermal process, ~1000 °C for ~1 second) repairs crystal damage and activates dopants by moving them to substitutional lattice sites
 
 The dose is controlled to within ~0.5 % and lateral implant profile is adjusted by tilt angle. This is how every transistor's source, drain, and well regions are defined with near-atomic precision.
-
----
 
 ## Deposition: Building Material Up
 
@@ -271,8 +259,6 @@ The complementary operation to etching is **deposition** — growing or placing 
 
 **ALD** is critical at advanced nodes because high-k dielectrics (hafnium oxide, HfO₂, replacing SiO₂ for the gate insulator since ~45 nm) must be deposited to sub-nm precision. A single ALD cycle deposits ~0.1 nm; building a 1.5 nm gate oxide takes ~15 cycles, each requiring precise gas pulsing and purging.
 
----
-
 ## CMP: Planarization Between Layers
 
 After each deposition-etch cycle, the wafer surface is no longer flat — it has topology from the patterned features below. **Chemical-Mechanical Planarization (CMP)** grinds the surface flat again.
@@ -280,8 +266,6 @@ After each deposition-etch cycle, the wafer surface is no longer flat — it has
 A rotating polishing pad, abrasive slurry, and downforce combine mechanical abrasion with chemical softening (the chemistry weakens surface bonds so the abrasive can remove them). The wafer is pressed against the pad face-down with ~30–50 kPa pressure. Material removal rates are 100–300 nm/min; endpoint is detected by monitoring the motor current (a change signals reaching a different material layer).
 
 Without CMP between layers, topology from lower layers would make it impossible to focus a lithography tool accurately on higher layers — the depth of focus of an EUV scanner is only ~60–100 nm.
-
----
 
 ## Transistor Structures: The FEOL Evolution
 
@@ -342,8 +326,6 @@ Gate-all-around provides full 360° gate control, dramatically reducing short-ch
 </div>
 </div>
 
----
-
 ## Back-End-of-Line (BEOL): The Metal Wiring
 
 After transistors are built, they must be wired together. The **Back-End-of-Line (BEOL)** adds 10–20 layers of metal interconnect above the transistors. At advanced nodes these layers are made of copper (lower resistivity than aluminum) deposited by **damascene** plating:
@@ -357,8 +339,6 @@ After transistors are built, they must be wired together. The **Back-End-of-Line
 Lower metal layers (M0–M4) use the finest pitches (~20–30 nm metal pitch at N3/N2-class nodes, so lines ~10–15 nm wide) for local transistor-to-transistor wiring; upper layers (M8–M15) use coarser pitch (~100–500 nm) for power/clock distribution and long-range signals. The top-most layers are often aluminum for external connections (bump pads).
 
 **Backside power delivery** is the biggest BEOL change in decades. Until now, power and signals shared the same metal stack above the transistors, so power rails stole routing space and long, thin power paths caused voltage (IR) drop. Intel's 18A (**PowerVia**, 2025) and TSMC's A16 (**Super Power Rail**, expected 2027) move the power network to the *back* of the wafer: the wafer is flipped, thinned to a few hundred nanometres above the transistors, and a second wiring stack for power is built there. Signal routing gets the whole front side, and power reaches the transistors through short, fat wires.
-
----
 
 ## Wafer Test, Dicing, and Packaging
 
@@ -389,13 +369,11 @@ After packaging, chips go through rigorous **final test**: full functional valid
 
 **Burn-in** (hours at elevated temperature and voltage) screens for early-life failures ("infant mortality" per the bathtub reliability curve — see [Chapter 13](./13_reliability_and_fault_tolerance.md)).
 
----
-
 ## Yield: The Economics of the Die
 
 ### Why Yield Is Everything
 
-A fab makes money only from working chips. **Yield** — the fraction of dies on a wafer that pass test — is the master variable of fab economics. A new process node at the start of production might yield 20–30 % on a complex chip; a mature process might yield 80–90 %+ on the same design. The entire cost structure of a $10,000 GPU depends on this number.
+A fab makes money only from working chips. **Yield** — the fraction of dies on a wafer that pass test — is the master variable of fab economics. A new process node at the start of production might yield 20–30 % on a complex chip; a mature process might yield 80–90 %+ on the same design. The entire cost structure of a <span class="usd">$</span>10,000 GPU depends on this number.
 
 ### The Defect Density Model
 
@@ -493,8 +471,6 @@ Two techniques reclaim value from partially-working dies:
 </div>
 </div>
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>A wafer costs the same whether it holds 63 big dies or 300 small ones. If an H100-size die yields ~45% and a quarter-size chiplet ~80%, how much does the chiplet design save in silicon per working GPU, and what new costs (packaging, die-to-die links, power) does it have to pay back?</p>
@@ -504,15 +480,13 @@ Two techniques reclaim value from partially-working dies:
 
 The fabrication reality directly sets the parameters of the hardware you train on:
 
-**Supply constraints**: An H100-size die gives ~63 candidates per 300 mm wafer and, with spare SMs, perhaps 40–55 sellable parts. Front-end wafers were rarely the bottleneck in 2023–25; **CoWoS packaging capacity** was, because every HBM-equipped accelerator needs an interposer several reticles in size, and TSMC has been roughly doubling that capacity each year to keep up. This is not only a logistics problem; it is a physics and economics problem. New fabs take 3–5 years and $20B+ to build (see [Appendix B](./appendix_b_foundry_ecosystem.md)).
+**Supply constraints**: An H100-size die gives ~63 candidates per 300 mm wafer and, with spare SMs, perhaps 40–55 sellable parts. Front-end wafers were rarely the bottleneck in 2023–25; **CoWoS packaging capacity** was, because every HBM-equipped accelerator needs an interposer several reticles in size, and TSMC has been roughly doubling that capacity each year to keep up. This is not only a logistics problem; it is a physics and economics problem. New fabs take 3–5 years and <span class="usd">$</span>20B+ to build (see [Appendix B](./appendix_b_foundry_ecosystem.md)).
 
 **Die area caps compute**: The reticle limit (~858 mm²) means a single-die GPU cannot simply grow to have more SM cores. Every compute scaling decision after ~2020 — chiplets (AMD), multi-die packaging (NVIDIA B200 = two reticle-sized Blackwell dies joined by a 10 TB/s link), 3D stacking (HBM) — is a direct consequence of the fab geometry explored in this appendix.
 
 **Process node determines efficiency**: Moving from 7 nm to 5 nm to 3 nm to 2 nm has cut power at equal speed by roughly 25–35 % per node (TSMC's own figures) (from density gains and lower $V_{dd}$). That same $E = \frac{1}{2}CV_{dd}^2$ from [Chapter 1](./01_what_is_a_chip.md) applies here: smaller transistors have lower capacitance. For a 175B-parameter model, training throughput is not just a software problem — it is a function of what process node your accelerator was built at.
 
 **Reliability and redundancy**: ECC memory and the ECC bits in HBM exist precisely because a real wafer has real defects, and [Chapter 13](./13_reliability_and_fault_tolerance.md) shows how they map to training stability.
-
----
 
 ## Key Takeaways
 
@@ -561,9 +535,3 @@ The fabrication reality directly sets the parameters of the hardware you train o
 | Intel 18A (RibbonFET and PowerVia) | Intel | [intel.com/content/www/us/en/foundry/process/1…](https://www.intel.com/content/www/us/en/foundry/process/18a.html) | GAA plus backside power |
 | TSMC A16 and N2 technology | TSMC | [tsmc.com/english/dedicatedFoundry/technology/…](https://www.tsmc.com/english/dedicatedFoundry/technology/logic/l_A16) | Super Power Rail; nanosheet node |
 | NVIDIA H100 Tensor Core GPU Architecture | NVIDIA, 2022 | [resources.nvidia.com/en-us-tensor-core](https://resources.nvidia.com/en-us-tensor-core) | 144-SM GH100, 132 enabled on SXM5 |
-
----
-
-**Next:** [Appendix B — The Foundry & Fabless Ecosystem](./appendix_b_foundry_ecosystem.md) — The industry structure behind who builds, equips and licenses the chips that run your models.
-
-[← Back to Table of Contents](./README.md)

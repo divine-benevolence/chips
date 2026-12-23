@@ -1,18 +1,16 @@
 ---
-title: "Chapter 24 — Datatypes & Silicon: How Formats Reshape the Chip"
+title: "What a bit costs in silicon"
+tease: "half the digits, a quarter of the multiplier"
+dek: "A multiplier grows with the square of its digits. Shorter numbers therefore buy more units, less heat and fewer bytes to fetch."
+ten: "Multiply 23 by 45 on paper and you do four little sums. Multiply 2,345 by 6,789 and you do sixteen. Twice the digits, four times the work. In a chip each little sum needs its own patch of silicon. So with short numbers, many more multipliers fit on the same chip."
+try: "Do both multiplications on squared paper. Count the squares you used for each."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 24 — Datatypes & Silicon: How Formats Reshape the Chip
 
 [Chapter 23](./23_number_formats_deep_dive.md) gave you the formats — FP32, BF16, FP8, FP4, INT8, microscaling, and the rest — and ended on a promise: that *why* halving the bits roughly doubles your throughput is a fact about **silicon**, not software. This chapter makes good on that. We are going to open up the chip and look at what a number format actually *costs* in transistors, area, and energy — and how that cost ripples all the way up to the peak-TFLOP/s number on a GPU spec sheet.
 
 The central character is the **multiplier**. A neural network is, at the bottom, an ocean of multiply-accumulate (MAC) operations, and the multiplier that does each one is the single most format-sensitive piece of hardware on the chip. We will see that its area and energy scale roughly with the *square* of the mantissa width — which is the deep reason an FP8 multiply is not 4× cheaper than an FP32 multiply but more like **30–60× cheaper**. From there we build up: the tensor core / MMA unit that packs thousands of these multipliers together, the all-important trick of **low-precision multiply + FP32 accumulate**, the per-generation hardware support matrix (Volta → Blackwell), the bandwidth side of the story, and finally the **co-design** loop in which formats like BF16, TF32, FP8, and MXFP were *invented for the hardware that would run them.*
 
 > **The one-sentence version:** A multiplier's cost grows with the *square* of its mantissa width, so every bit you remove from the mantissa makes each arithmetic unit dramatically smaller and cheaper — which lets the chip pack in more units and toggle fewer transistors per operation, and that — plus the bandwidth saved by moving fewer bytes — is the entire physical reason lower precision runs faster, captured by the rough "2× throughput per precision halving" rule.
-
----
 
 ## The Multiplier: Why Area Scales ~Quadratically with Mantissa Width
 
@@ -80,7 +78,7 @@ The practical upshot: low precision is not just faster, it is **more energy-effi
 </div>
 </div>
 
----
+<div class="lab" data-lab="area"></div>
 
 ## The Tensor Core / MMA Unit: Built Around a Datatype
 
@@ -136,8 +134,6 @@ Two format facts fall straight out of this picture:
 - **The grid is sized for the *input* datatype.** Halving input width (BF16→FP8) lets the same silicon area hold ~2× more MAC cells, or feed the existing cells at 2× the rate — the structural origin of the "2× per precision halving" rule below.
 - **The accumulators down the bottom are wide regardless.** They are a fixed FP32/INT32 cost, which is why the speedup from ever-smaller inputs eventually plateaus: at some point the accumulators and operand delivery, not the multipliers, set the limit.
 
----
-
 ## Per-Generation Hardware Support: Volta → Blackwell
 
 A format only runs fast if the silicon has units wired for it. Here is the canonical NVIDIA progression (with TPU and AMD for context), and the throughput pattern that falls out of it. **Dense** peak figures; sparse roughly doubles these again (Chapter 26).
@@ -169,8 +165,6 @@ The rule is a guide, not a guarantee. It breaks down for several concrete reason
 - **Overhead grows.** Quantize/dequantize, scale handling, and (for microscaling) per-block scale logic add fixed costs that a 4-bit element can't amortize as well as an 8-bit one.
 - **Memory-bound regimes (Chapter 11).** If your kernel is bandwidth-bound, not compute-bound, lower precision helps via *bytes moved*, not FLOP/s — and the win tracks bandwidth, not the 2× compute rule. (This is the usual case for LLM decode; see Chapter 29.)
 - **Accuracy floors (Chapter 25).** A 2× speedup you can't use because the model's accuracy collapsed is not a speedup.
-
----
 
 <div class="specbars">
 <div class="sb-title">Dense tensor throughput by format · NVIDIA B300 (TFLOP/s)</div>
@@ -208,8 +202,6 @@ A compact view of the two regimes the datatype affects:
 | Compute-bound | tensor-core FLOP/s | more & cheaper MAC units (2× rule) | large-batch training matmul |
 | Bandwidth-bound | HBM bytes/s | fewer bytes moved (linear in bit-width) | LLM single-token decode |
 
----
-
 ## Co-Design: Formats Invented *For* the Hardware
 
 Here is the theme that ties Chapters 23 and 24 together. The formats that won were not handed down from a numerical-analysis committee and then implemented. They were **co-designed**: numerics and silicon shaped each other, deliberately, to land at a sweet spot of cheap-to-build and good-enough-for-models.
@@ -245,8 +237,6 @@ Here is the theme that ties Chapters 23 and 24 together. The formats that won we
 </div>
 
 The lesson for you as an optimizer: **the formats your hardware accelerates are the ones someone designed to be both cheap in silicon and survivable for models.** When a new generation adds a format (FP8 on Hopper, FP4 on Blackwell), it is a signal about where the cheap-and-good frontier just moved — and therefore where you should consider quantizing toward.
-
----
 
 ## Code: Quantifying the Silicon Story
 
@@ -332,8 +322,6 @@ print("one product alone:", 127 * 127, "> 127 -> already needs >8 bits")
 
 A single INT8×INT8 product can reach $127 \times 127 = 16{,}129$ — already far outside INT8's range — and a length-$K$ sum of them needs more headroom still. That is the entire reason quantized inference kernels carry an **INT32 accumulator**: cheap 8-bit multiplies, wide 32-bit running sum.
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -410,9 +398,3 @@ This chapter explained the *mechanism*: lower precision is faster because each a
 | AMD Instinct MI355X | AMD, 2025 | [amd.com/en/products/accelerators/instinct/mi3…](https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html) | FP6 at FP4 rate; OCP FP8 |
 | NVIDIA Turing GPU Architecture (T4) | NVIDIA, 2018 | [images.nvidia.com/aem-dam/en-zz/Solutions/des…](https://images.nvidia.com/aem-dam/en-zz/Solutions/design-visualization/technologies/turing-architecture/NVIDIA-Turing-Architecture-Whitepaper.pdf) | INT8/INT4 tensor cores |
 | A Study of BFLOAT16 for Deep Learning Training | D. Kalamkar et al., 2019 | [arxiv.org/abs/1905.12322](https://arxiv.org/abs/1905.12322) | Why a wide exponent and narrow mantissa train well |
-
----
-
-**Next:** [Chapter 25 — Quantization (Hardware View)](./25_quantization_hardware_view.md) — We turn this silicon mechanism into an accuracy/speed budget — how much low precision actually buys you, and exactly where it stops helping.
-
-[← Back to Table of Contents](./README.md)

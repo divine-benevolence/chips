@@ -1,18 +1,16 @@
 ---
-title: "Chapter 8 — Parallel Processing: From ILP to SIMT"
+title: "Many hands"
+tease: "doing more at once, because going faster stopped working"
+dek: "Clocks stopped getting faster around 2005. Since then, chips get quicker by doing more things at the same time."
+ten: "One person can peel potatoes faster and faster, but not forever. After that, you need more people. Chips stopped getting much faster at one thing, so now they do thousands of things together. It works wonderfully for potatoes. It does not work for a story, because you cannot read page ten before page nine."
+try: "Sort a pack of cards alone. Then with three friends, one suit each. Was it four times faster? What had to wait?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 8 — Parallel Processing: From ILP to SIMT
 
 Every technique you use to make a model faster — larger batches, multi-GPU training, quantized matmuls, flash attention — ultimately rests on one hardware reality: **modern chips are parallel by design, not by accident.** [Chapter 1](./01_what_is_a_chip.md) ended with the death of Dennard scaling around 2005: transistors kept shrinking, but voltage could no longer follow them down, so clock frequencies stalled. The only remaining way to spend extra transistors productively was to make chips do *more things at once*. Parallelism is not an optional feature of modern hardware; it is the mandatory response to a fundamental physics limit.
 
 This chapter maps the entire taxonomy of parallelism, from the finest grain (individual bits) to the coarsest (thousands of GPU threads), and introduces the mathematical laws — Amdahl and Gustafson — that govern how much you actually win when you parallelize. Along the way we will land on **SIMT**, the execution model that makes GPUs the dominant hardware for deep learning, and explain precisely why deep learning maps so well onto it.
 
 > **The one-sentence version:** Because clock frequency stopped scaling, chips gain performance by doing many operations simultaneously — and SIMT, the GPU's "many threads, one instruction stream" model, happens to be a perfect match for the giant batched matrix multiplies that are neural network training and inference.
-
----
 
 ## Why Parallelism — the Physics Recap
 
@@ -35,15 +33,11 @@ The inflection point is visible in any clock-frequency chart: single-core clock 
 </div>
 </div>
 
----
-
 ## Level 1 — Bit-Level Parallelism
 
 The simplest form of parallelism is implicit in hardware word width. An ALU built for **64-bit** words computes a 64-bit addition in one clock cycle — the same time a 32-bit ALU would use for 32-bit addition. When you shift from `float32` (32 bits) to `int8` (8 bits), the integer multiplier can potentially pack **4× more** 8-bit multiply-accumulate operations into the same data path using sub-word parallelism (e.g., x86's `VPDPBUSD` instruction, or a tensor core's INT8 mode).
 
 This is why quantization gives throughput gains: not just from smaller memory footprint, but because the same silicon can perform *more operations per cycle* on narrower data. A 256-bit SIMD register holds **8 × fp32**, **16 × fp16**, or **32 × int8** values. The hardware is literally doing more arithmetic per cycle.
-
----
 
 ## Level 2 — Instruction-Level Parallelism (ILP)
 
@@ -88,8 +82,6 @@ The fundamental barrier to more ILP is the **dependency graph** of the program. 
 - **ILP parallelism** extracted per core has been roughly flat for ~15 years. Modern OoO CPUs squeeze ~3–4 useful instructions per cycle from typical code.
 - Going wider (8-way, 16-way superscalar) runs into diminishing returns and area/power costs that exceed the gains.
 - The extra transistors are better spent on **more cores** (thread-level parallelism) or **SIMD units** (data-level parallelism).
-
----
 
 ## Level 3 — Data-Level Parallelism: SIMD and Vector
 
@@ -141,8 +133,6 @@ print(f"NumPy SIMD:  {(t1-t0)*1e3:.1f} ms")     # ~10 ms — ~200× faster
 
 The lesson: "vectorize your operations" is not just a style tip — it is **switching from serial scalar execution to SIMD hardware parallelism**.
 
----
-
 ## Level 4 — Thread-Level Parallelism: Multicore and SMT
 
 ### Multiple Physical Cores
@@ -158,8 +148,6 @@ A modern CPU die (or package of chiplets) might contain **8–192 cores** (e.g.,
 Hardware cost: only a few percent of core area (Intel quoted under 5 % for the first Hyper-Threading cores) for a ~15–30 % throughput gain on workloads with independent threads. The two threads *share* the L1/L2 caches and execution units, so they can interfere with each other under high pressure.
 
 For ML inference servers, SMT helps when request handling is I/O-bound; for sustained compute-bound workloads (e.g., PyTorch CPU inference), disabling HT can actually improve throughput by giving each physical thread fuller cache access.
-
----
 
 ## Level 5 — SIMT: The GPU Execution Model
 
@@ -224,8 +212,6 @@ else:
 
 In ML terms: ReLU and masking are *not* divergent branches at all: the compiler emits a branch-free `max` or select instruction, so all 32 threads run the same instruction whatever the signs. Divergence bites when the *amount* of work depends on the data (early exits, per-token routing, variable-length loops), and **sparse operations** with data-dependent access patterns hurt for a related reason: this is why structured sparsity (2:4) is hardware-friendly while unstructured sparsity is not (see [Chapter 26](./26_sparsity_hardware_view.md)).
 
----
-
 ## Flynn's Taxonomy
 
 A classic classification of computer architectures by the number of instruction and data streams:
@@ -234,22 +220,18 @@ A classic classification of computer architectures by the number of instruction 
 <div class="diagram-title">Flynn's Taxonomy (1966)</div>
 <div class="diagram-grid cols-2">
   <div class="diagram-card accent">
-    <div class="card-icon">➡️</div>
     <div class="card-title">SISD — Single Instruction, Single Data</div>
     <div class="card-desc">Classic scalar processor. One instruction, one data element per cycle. Uniprocessor CPUs pre-SIMD. Rare in modern hardware.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">⚡</div>
     <div class="card-title">SIMD — Single Instruction, Multiple Data</div>
     <div class="card-desc">One instruction, multiple data elements in lock-step. CPU vector extensions (AVX, NEON), GPU warps. The dominant model for numeric compute.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🔀</div>
     <div class="card-title">MISD — Multiple Instructions, Single Data</div>
     <div class="card-desc">Multiple instructions on the same data stream simultaneously. Fault-tolerant systems (space, avionics). Extremely rare; largely theoretical.</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">🌐</div>
     <div class="card-title">MIMD — Multiple Instructions, Multiple Data</div>
     <div class="card-desc">Multiple processors, each with its own instruction stream and data. Multicore CPUs, multi-GPU clusters. The standard for distributed computing.</div>
   </div>
@@ -257,8 +239,6 @@ A classic classification of computer architectures by the number of instruction 
 </div>
 
 GPUs occupy an interesting position: they are **SIMT** (a variant of SIMD at the warp level) but **MIMD** across SMs — different SMs can execute entirely different kernels. A multi-GPU cluster is textbook MIMD.
-
----
 
 ## Amdahl's Law vs Gustafson's Law
 
@@ -332,7 +312,7 @@ for N in [2, 4, 8, 16, 32, 64, 128, 256, 512]:
 
 **The strong- vs weak-scaling insight:** Amdahl governs "how fast can I do *this exact training run*?" Gustafson governs "how big a model/dataset can I train in a *given wall-clock time*?" Both matter. In practice, LLM research is dominated by Gustafson-style scaling — you use more GPUs to tackle larger problems, not (just) to speed up existing ones.
 
----
+<div class="lab" data-lab="amdahl"></div>
 
 ## Synchronization Basics
 
@@ -358,8 +338,6 @@ A **race condition** occurs when the result of a computation depends on the non-
 ```
 
 In ML: non-determinism in multi-GPU training (e.g., gradient accumulation with un-synchronized writes) can cause subtle correctness bugs. Libraries like PyTorch handle this, but understanding it explains why `torch.use_deterministic_algorithms(True)` is sometimes needed for reproducibility — and why it can be slower.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -401,8 +379,6 @@ In ML: non-determinism in multi-GPU training (e.g., gradient accumulation with u
 **Deep learning is "embarrassingly parallel" at the right granularity.** A single matrix multiply $C = AB$ where $A \in \mathbb{R}^{M \times K}$ and $B \in \mathbb{R}^{K \times N}$ produces $M \times N$ output elements. Each output element $C_{ij} = \sum_k A_{ik} B_{kj}$ is *independent* of all others (given $A$ and $B$). There are no data dependencies between output elements. With $M=4096$, $N=4096$, that is **~16.7 million** completely independent dot products — exactly what a GPU's 16,896 CUDA cores (in H100) are built to compute simultaneously.
 
 The serial bottleneck in multi-GPU training is **gradient synchronization** — AllReduce over the parameter vector. A 70B-parameter model in BF16 has $70 \times 10^9 \times 2 = 140$ GB of gradients per step. A ring AllReduce moves $2\frac{N-1}{N}$ times that through each GPU's link; on an 8-GPU H100 node (450 GB/s per direction per GPU over NVLink) that is $2 \times \frac{7}{8} \times 140 / 450 \approx 0.54$ s per step before any overlap with the backward pass. Real runs shard the model (FSDP, tensor parallelism) and overlap communication with compute, which is exactly what [Chapter 12](./12_buses_and_interconnects.md) and [Chapter 28](./28_multi_gpu_and_distributed_training.md) address.
-
----
 
 ## Key Takeaways
 
@@ -451,9 +427,3 @@ The serial bottleneck in multi-GPU training is **gradient synchronization** — 
 | NVIDIA H100 Tensor Core GPU Architecture | NVIDIA, 2022 | [resources.nvidia.com/en-us-tensor-core/gtc22-…](https://resources.nvidia.com/en-us-tensor-core/gtc22-whitepaper-hopper) | SM resources: register file, FP32 lanes, warp schedulers |
 | Hyper-Threading Technology Architecture and Microarchitecture | D. Marr et al., Intel Technology Journal 2002 | [intel.com/content/dam/www/public/us/en/docume…](https://www.intel.com/content/dam/www/public/us/en/documents/research/2002-vol06-iss-1-intel-technology-journal.pdf) | SMT cost (<5 % area) and benefit |
 | Bandwidth Optimal All-reduce Algorithms for Clusters of Workstations | P. Patarasuk, X. Yuan, JPDC 2009 | [doi.org/10.1016/j.jpdc.2008.09.002](https://doi.org/10.1016/j.jpdc.2008.09.002) | The 2(N−1)/N ring all-reduce cost |
-
----
-
-**Next:** [Chapter 9 — Memory Types & Technologies](./09_memory_types.md) — We tour the full memory hierarchy — registers through HBM — and learn why memory bandwidth, not FLOPs, is usually what you're actually waiting on.
-
-[← Back to Table of Contents](./README.md)

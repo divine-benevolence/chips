@@ -1,18 +1,16 @@
 ---
-title: "Chapter 32 — Chip Verification & Validation"
+title: "Finding the bug first"
+tease: "more people check a chip than design it"
+dek: "A mistake found on Monday costs an hour. The same mistake in finished silicon costs months. So most of the work is looking."
+ten: "If you find a spelling mistake while writing, you fix it in a second. If you find it after a million books are printed, it is a very bad day. Chips are printed, so people spend more time looking for mistakes than drawing. They even hide mistakes on purpose, to see whether the checkers find them."
+try: "Write a short text with three hidden mistakes and give it to someone. How many do they find? Did they find one you did not know about?"
 ---
 
-[← Back to Table of Contents](./README.md)
-
-# Chapter 32 — Chip Verification & Validation
-
-In November 1994, a mathematics professor named Thomas Nicely noticed that his Pentium-based PC was producing slightly wrong answers when dividing certain pairs of floating-point numbers. The error was small — roughly 1 part in 9 billion in some cases — but it was reproducible and rooted in silicon: Intel's Pentium FPU used a lookup table with five missing entries in its SRT radix-4 divider, a bug that survived the entire design and simulation process undetected. Intel initially dismissed it as obscure; then admitted it; then spent $475 million replacing every affected chip. A bug that would have cost hours to fix in RTL cost a billion-dollar recall in silicon.
+In November 1994, a mathematics professor named Thomas Nicely noticed that his Pentium-based PC was producing slightly wrong answers when dividing certain pairs of floating-point numbers. The error was small — roughly 1 part in 9 billion in some cases — but it was reproducible and rooted in silicon: Intel's Pentium FPU used a lookup table with five missing entries in its SRT radix-4 divider, a bug that survived the entire design and simulation process undetected. Intel initially dismissed it as obscure; then admitted it; then spent <span class="usd">$</span>475 million replacing every affected chip. A bug that would have cost hours to fix in RTL cost a billion-dollar recall in silicon.
 
 This chapter is about the discipline that exists to prevent exactly this. **Verification** is the process of proving — or at least gaining sufficient confidence — that a chip's RTL correctly implements its specification, before that RTL is translated to masks and baked into silicon. **Validation** extends this proof to the physical chip after it returns from the fab. Together, they consume **60–70% of the engineering effort** on a modern chip project — more than the design itself. Understanding why, and how, is essential reading for anyone who depends on silicon for training or inference: verification costs and risk are the main reason specialized AI silicon is expensive, slow to market, and cautiously iterated.
 
 > **The one-sentence version:** Verification is the art and science of finding bugs in a chip design before it is manufactured, using simulation, formal mathematics, emulation, coverage analysis, and structured methodology — and it costs more than designing the chip in the first place because the bugs you miss will cost a hundred times more after tapeout.
-
----
 
 ## The Fundamental Stakes
 
@@ -22,21 +20,21 @@ The cost of fixing a bug scales catastrophically with when it is found:
 
 | Discovery stage | Fix cost | Fix time |
 |---|---|---|
-| RTL coding (design time) | ~$100 (engineer hour) | Minutes to hours |
-| Functional simulation | ~$1,000–$10,000 | Hours to days |
-| Gate-level simulation post-synthesis | ~$10,000–$50,000 | Days to weeks |
-| Post-layout / signoff | ~$100,000–$500,000 | Weeks |
-| Post-silicon (respin) | **$10M–$100M+** | **6–18 months** |
-| In-field (recall) | **$100M–$1B+** | Customer relationships, brand |
+| RTL coding (design time) | ~<span class="usd">$</span>100 (engineer hour) | Minutes to hours |
+| Functional simulation | ~<span class="usd">$</span>1,000–<span class="usd">$</span>10,000 | Hours to days |
+| Gate-level simulation post-synthesis | ~<span class="usd">$</span>10,000–<span class="usd">$</span>50,000 | Days to weeks |
+| Post-layout / signoff | ~<span class="usd">$</span>100,000–<span class="usd">$</span>500,000 | Weeks |
+| Post-silicon (respin) | **<span class="usd">$</span>10M–<span class="usd">$</span>100M+** | **6–18 months** |
+| In-field (recall) | **<span class="usd">$</span>100M–<span class="usd">$</span>1B+** | Customer relationships, brand |
 
-A **respin** is a complete new tapeout: redo the mask set (tens of millions of dollars at N3), wait 3–4 months for wafers, redo post-silicon validation. For a large AI accelerator, a respin can cost $30–100M and erase an entire product generation of competitive advantage. This asymmetry is why companies spend 60% of their engineering budget on verification for a chip that their hardware architects could RTL-code in 30%.
+A **respin** is a complete new tapeout: redo the mask set (tens of millions of dollars at N3), wait 3–4 months for wafers, redo post-silicon validation. For a large AI accelerator, a respin can cost <span class="usd">$</span>30–100M and erase an entire product generation of competitive advantage. This asymmetry is why companies spend 60% of their engineering budget on verification for a chip that their hardware architects could RTL-code in 30%.
 
 And it is getting harder, not easier. The 2024 Wilson Research Group study, run with Siemens EDA across 597 projects, found that only **14%** of IC/ASIC projects achieved first-silicon success, the lowest figure in more than twenty years of tracking. Most respins were for logic or functional flaws, the bugs this chapter's tools exist to catch.
 
 <div class="stats">
   <div class="stat"><div class="stat-num"><em>14</em>%</div><div class="stat-label">of 2024 ASIC projects worked on first silicon</div></div>
   <div class="stat"><div class="stat-num">~<em>60</em>%</div><div class="stat-label">of chip engineering effort spent on verification</div></div>
-  <div class="stat"><div class="stat-num"><em>$475</em>M</div><div class="stat-label">Intel's 1994 charge for five missing table entries</div></div>
+  <div class="stat"><div class="stat-num"><em><span class="usd">$</span>475</em>M</div><div class="stat-label">Intel's 1994 charge for five missing table entries</div></div>
   <div class="stat"><div class="stat-num">10<em>⁶</em>–10<em>⁸</em>×</div><div class="stat-label">slower: full-SoC simulation vs real silicon</div></div>
 </div>
 
@@ -60,8 +58,6 @@ SRT Division Algorithm (simplified):
 
 Critically: the test suite used during design **exercised those table entries but never detected the incorrect outputs** because the errors only manifested for specific operand pairs, and those pairs were underrepresented in the directed test suite. A **coverage-driven verification** approach with thorough **functional coverage** of boundary operand regions would have been more likely to catch it — though not guaranteed. This is the core argument for systematic coverage methodology.
 
----
-
 ## The Verification Landscape
 
 <div class="diagram">
@@ -80,8 +76,6 @@ Critically: the test suite used during design **exercised those table entries bu
 </div>
 
 Each layer catches different bugs. Directed tests catch obvious mistakes quickly. Random simulation finds unexpected corner cases. Formal verification proves absence of specific bugs. Emulation runs the actual OS and workload. Post-silicon catches what everything else missed — and fixing it is catastrophic.
-
----
 
 ## Functional Verification by Simulation
 
@@ -292,7 +286,7 @@ Key elements of this testbench:
 
 Simulation speed for this design: ~10–50 million simulation cycles per second on a modern server. A billion-gate SoC runs at roughly **10–1,000 Hz** in simulation — which is why emulation exists (see below).
 
----
+<div class="lab" data-lab="corner"></div>
 
 ## Assertions — SystemVerilog Assertions (SVA)
 
@@ -359,8 +353,8 @@ bind sync_fifo fifo_assertions fa_inst (
 |---|---|---|
 | `##N` | Exactly N cycles later | `a ##2 b` — b true 2 cycles after a |
 | `##[M:N]` | M to N cycles later | `req ##[1:4] ack` — ack within 1–4 cycles |
-| `\|->` | Overlapping implication | `a \|-> b` — if a, then b same cycle |
-| `\|=>` | Non-overlapping implication | `a \|=> b` — if a, then b next cycle |
+| <code>&#124;-&gt;</code> | Overlapping implication | <code>a &#124;-&gt; b</code> — if a, then b same cycle |
+| <code>&#124;=&gt;</code> | Non-overlapping implication | <code>a &#124;=&gt; b</code> — if a, then b next cycle |
 | `$rose(x)` | Signal just transitioned 0→1 | `$rose(req)` — rising edge of req |
 | `$fell(x)` | Signal just transitioned 1→0 | |
 | `$stable(x)` | Signal unchanged from previous cycle | |
@@ -369,8 +363,6 @@ bind sync_fifo fifo_assertions fa_inst (
 | `throughout` | Signal holds through a sequence | `valid throughout (req ##[1:4] ack)` |
 
 SVA assertions also support **`cover`** directives (to measure whether a scenario occurs at all, not just whether it is always correct) and **`assume`** directives (for formal verification, to constrain the input space).
-
----
 
 ## Coverage — Are We Done?
 
@@ -468,8 +460,6 @@ The coverage report drives **closure**: you run tests until every bin is hit. Un
 6. Repeat until coverage target met
 7. Sign off — formal review of coverage report
 ```
-
----
 
 ## UVM — Universal Verification Methodology
 
@@ -583,8 +573,6 @@ A full UVM environment for a complex block (a memory controller, a PCIe endpoint
 ### The Payoff: Reuse
 
 The investment in a UVM agent for an AXI4 master interface pays off across dozens of blocks. Rather than writing a new testbench for every block that has an AXI4 port, you instantiate the same AXI4 agent, write block-specific sequences and scoreboards, and get full AXI4 protocol checking and randomization for free. Industry standardization around AXI4, PCIe, and HBM protocols means there are commercial and open-source UVM VIPs (Verification IP) for common interfaces.
-
----
 
 ## Formal Verification
 
@@ -701,8 +689,6 @@ If a property fails, the tool produces a **counter-example**: a waveform showing
 
 FEC tools (Synopsys Formality, Cadence Conformal) handle billion-gate designs in hours by using SAT solvers and BDD-based equivalence proofs. FEC is now standard signoff: every synthesis and ECO step is equivalence-checked before proceeding.
 
----
-
 ## Emulation and FPGA Prototyping
 
 Simulation is thorough but **slow**. A billion-gate SoC simulates at **10–1,000 cycles per second** — a 1-second boot sequence requires 10⁹ cycles at 1 GHz, which would take 10⁶–10⁸ seconds (years) in software simulation. **Emulation** bridges this gap.
@@ -729,8 +715,6 @@ A hardware emulator is a **room-sized machine built to run RTL**, and the three 
 Cadence's Palladium Z3 (2024) scales to roughly 48 billion gates, enough to hold a full reticle-sized AI accelerator, and runs at around 1–10 MHz equivalent clock. Large systems cost millions of dollars, and the biggest chip companies operate fleets of them.
 
 **FPGA prototyping** is the faster but less capacity-rich alternative: buy a board built on the largest prototyping FPGAs (AMD's Virtex UltraScale+ VU19P, or its successor the Versal Premium VP1902) for tens to hundreds of thousands of dollars, partition your design manually across 1–8 FPGAs, and run at 50–200 MHz. FPGA prototyping requires more manual work than a commercial emulator but offers higher clock speed and is more accessible for teams that can't afford Palladium.
-
----
 
 ## DFT — Design for Test
 
@@ -780,8 +764,6 @@ All these test mechanisms — scan chains, MBIST, debug registers — are access
 - Program flash or one-time-programmable fuses
 
 JTAG is also the entry point for post-silicon debug (see below).
-
----
 
 ## Post-Silicon Validation and Bring-Up
 
@@ -842,9 +824,7 @@ Suppose characterization reveals that a matrix-multiply kernel occasionally prod
 4. **Identify root cause**: perhaps a timing violation on a specific critical path that STA missed due to a corner not being covered, or a clock-domain crossing that violates metastability assumptions at high temperature.
 5. **Triage**: is this a design bug (needs a respin)? A marginal timing path (can we fix with voltage or frequency adjustment)? A silicon defect on this batch?
 
-Design bugs found in post-silicon that require a respin are the nightmare scenario — the $20–100M outcome that the entire pre-silicon verification machine exists to prevent.
-
----
+Design bugs found in post-silicon that require a respin are the nightmare scenario — the <span class="usd">$</span>20–100M outcome that the entire pre-silicon verification machine exists to prevent.
 
 ## The Verification Cost Equation for AI
 
@@ -872,17 +852,15 @@ Why is verification so expensive for AI accelerators specifically?
 
 4. **Training vs. inference correctness diverge**. A bit flip in inference produces a wrong token. A bit flip in training gradient accumulation may perturb the loss landscape in ways that only manifest after 10,000 training steps. This makes training correctness extraordinarily difficult to verify end-to-end before tapeout.
 
----
-
 ### A Short Hall of Fame (and Shame)
 
 Every class of bug in this chapter has a famous escapee. Each one reached customers despite large, competent verification teams, and each one taught the industry a new check.
 
 | Year | Product | What escaped | What it cost | The lesson |
 |---|---|---|---|---|
-| 1994 | Intel Pentium | Five missing entries in the FDIV lookup table | $475M charge | Exhaustive or formal checks on arithmetic units |
+| 1994 | Intel Pentium | Five missing entries in the FDIV lookup table | <span class="usd">$</span>475M charge | Exhaustive or formal checks on arithmetic units |
 | 2007 | AMD Phenom / Barcelona | TLB erratum that could hang the system | BIOS workaround costing ~10–20% performance, then a new stepping | Coherence and corner-case stress at scale |
-| 2011 | Intel 6-series chipset | A SATA-port transistor that degraded over time | ~$700M repair and replacement | Reliability and aging are part of verification |
+| 2011 | Intel 6-series chipset | A SATA-port transistor that degraded over time | ~<span class="usd">$</span>700M repair and replacement | Reliability and aging are part of verification |
 | 2018 | Most out-of-order CPUs | Spectre and Meltdown: correct results, leaked secrets through speculation | Years of mitigations and performance loss | Functional correctness is not security |
 | 2024 | Intel 13th/14th-gen Core | Microcode requested too-high voltage, causing permanent Vmin shift | Microcode fixes and extended warranties | Firmware and power management are part of the design |
 | 2024 | NVIDIA Blackwell | A design issue that lowered production yield | A GPU mask change and roughly a quarter of delay | Even the leader respins; schedules absorb it |
@@ -898,17 +876,15 @@ Verification is not just a chip designer's concern — it has direct consequence
 
 **Reliability of your training cluster depends on this discipline.** The silent data corruption (SDC) events described in [Chapter 13](./13_reliability_and_fault_tolerance.md) — where a GPU or TPU produces wrong gradient values without raising an error — are either (a) hardware bugs that slipped through verification or (b) soft errors (cosmic ray bit flips) in unprotected SRAM. The ECC coverage of your accelerator's memory, and the assertion density in its compute units, directly determines your risk of a multi-day training run producing a subtly corrupt checkpoint.
 
-**Why new hardware takes time to be trusted.** A newly shipped GPU generation goes through a period of **errata discovery** — bugs found by early users that weren't caught pre-silicon. NVIDIA, AMD, and Intel all publish errata documents for their processors. As an ML practitioner, running on first-generation hardware at scale means accepting a higher rate of unexplained divergences. The 3-month to 1-year delay before a new chip is widely used for production training runs is partly software ecosystem, but partly **trust** — letting the field find the post-silicon bugs before you bet a $10M training run on it.
+**Why new hardware takes time to be trusted.** A newly shipped GPU generation goes through a period of **errata discovery** — bugs found by early users that weren't caught pre-silicon. NVIDIA, AMD, and Intel all publish errata documents for their processors. As an ML practitioner, running on first-generation hardware at scale means accepting a higher rate of unexplained divergences. The 3-month to 1-year delay before a new chip is widely used for production training runs is partly software ecosystem, but partly **trust** — letting the field find the post-silicon bugs before you bet a <span class="usd">$</span>10M training run on it.
 
 **The conservative update cycle of AI hardware makes your optimization horizon long.** Because verification and the design flow impose 2–3 year timelines, the hardware you choose today for a production workload will likely not see a new generation for 2+ years. Optimizations that are "close to the hardware" — tuned to specific tensor core shapes, specific SRAM sizes, specific numerical formats — will stay relevant for years. This is the main argument for deep hardware-aware optimization (quantization, sparsity, kernel fusion) rather than pure algorithmic improvements that may be hardware-agnostic.
 
 **Analogies to ML testing and evaluation.** Verification methodology has developed sophisticated answers to problems that ML eval is still grappling with. Coverage-driven verification is the analog of **eval set design**: are your test cases covering the right distribution of behaviors? Directed tests are **unit tests**. Assertions are **invariant checks** (model outputs should satisfy certain properties). Formal verification is **theorem proving** (prove your training loop is correct, not just empirically test it). The analogy is imperfect — ML generalization is not the same as functional correctness — but the **methodology of knowing when you've tested enough** is a problem both fields share, and verification has 40 years of hard-won insight.
 
----
-
 ## Key Takeaways
 
-- **Only 14% of ASIC projects worked on first silicon in 2024**, and **verification is 60–70% of chip engineering effort**, because the cost of a post-silicon bug (respin, recall) is 10,000–1,000,000× the cost of a pre-silicon fix. The Pentium FDIV bug at $475M is the canonical illustration.
+- **Only 14% of ASIC projects worked on first silicon in 2024**, and **verification is 60–70% of chip engineering effort**, because the cost of a post-silicon bug (respin, recall) is 10,000–1,000,000× the cost of a pre-silicon fix. The Pentium FDIV bug at <span class="usd">$</span>475M is the canonical illustration.
 - **Functional simulation** with a self-checking scoreboard and constrained-random stimulus catches orders of magnitude more bugs than directed testing alone. Coverage metrics (code + functional covergroups) answer "are we done?"
 - **SVA assertions** embedded in RTL or bound externally are the highest-ROI verification investment: they fire at the point of failure, document design intent, and remain active throughout the entire verification campaign.
 - **UVM** is the industry-standard methodology for structured, reusable verification environments; its driver/monitor/sequencer/scoreboard architecture scales from block-level to full-chip.
@@ -957,9 +933,3 @@ Verification is not just a chip designer's concern — it has direct consequence
 | Silent Data Corruptions at Scale | Dixit et al. (Meta), 2021 | [arxiv.org/abs/2102.11245](https://arxiv.org/abs/2102.11245) | Defects that escape test and corrupt results |
 | OCP 8-bit Floating Point Specification (OFP8) | Open Compute Project, 2023 | [opencompute.org/documents/ocp-8-bit-floating-…](https://www.opencompute.org/documents/ocp-8-bit-floating-point-specification-ofp8-revision-1-0-2023-12-01-pdf-1) | The spec an FP8 unit is verified against |
 | SymbiYosys | YosysHQ | [symbiyosys.readthedocs.io](https://symbiyosys.readthedocs.io/) | Open-source formal flow |
-
----
-
-**Next:** [Chapter 33 — Design-Paradigm Wars](./33_design_paradigm_wars.md) — NVIDIA, AMD, Intel, Google and the Arm camp's competing architectural philosophies collide, and we see how the lead has changed hands.
-
-[← Back to Table of Contents](./README.md)

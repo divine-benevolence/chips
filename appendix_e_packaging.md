@@ -1,14 +1,12 @@
 ---
-title: "Appendix E — Packaging & Advanced Integration"
+title: "Packaging"
+tease: "many small dies pretending to be one large one"
+dek: "A die cannot grow beyond a certain size, so designers put several side by side, or on top of each other, and hide the seam."
+ten: "A printer can only print a page of a certain size. If you want a poster, you print four pages and glue them together, so neatly that nobody sees the edge. Large chips are now made like that. And because short wires are quick, the memory is glued right next to them, stacked like pancakes."
+try: "Draw one picture across four sheets, then push them together. What is hardest: the drawing or the edges?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix E — Packaging & Advanced Integration
 
 For the first four decades of the integrated circuit era, packaging was an afterthought — just the plastic or ceramic shell you needed to connect a chip to a PCB. That changed around 2010. As transistor scaling slowed and Moore's Law began to deliver diminishing returns (see [Chapter 35](./35_where_the_industry_is_headed.md)), the industry discovered that how you *assemble* multiple chips together could provide the bandwidth, density, and die-size benefits that the fab alone could no longer offer cheaply. Today, advanced packaging is a primary competitive differentiator. It is why an H100 has 80 GB of HBM sitting microns away from the compute die, and why NVIDIA's Blackwell and AMD's MI300X are "chips" made of multiple dies acting as one.
-
----
 
 ## Why Packaging Became a Primary Lever
 
@@ -34,8 +32,6 @@ Three forces converged to elevate packaging:
 
 > **The packaging hierarchy** has expanded: die → package → board → rack is now sometimes die → chiplet → 2.5D interposer → package → board. Each level is a design space with its own interconnect density, cost, and power tradeoffs.
 
----
-
 ## Traditional Packaging
 
 In a conventional **2D wire-bond or flip-chip** package, a single die is mounted on a substrate (an organic laminate similar to a mini-PCB), and connections are made either by wire bonds (tiny gold wires from die pads to substrate pads) or by **C4 bumps** (solder balls under the die — "flip chip"). The substrate fans the ~100s of connections out to the BGA (ball grid array) on the bottom, which solders to the board.
@@ -59,8 +55,6 @@ Traditional 2D Package (flip-chip BGA):
 - Die size limited by reticle (~858 mm²).
 - Memory must live in separate DRAM packages, connected via PCB traces — limited bandwidth (DDR5 ~38–51 GB/s per 64-bit channel; the widest GDDR7 graphics card, RTX 5090, reaches ~1.8 TB/s from 16 chips on a 512-bit bus).
 - Off-package interconnects are lossy and power-hungry.
-
----
 
 ## 2.5D Integration: The Silicon Interposer
 
@@ -117,8 +111,6 @@ A silicon interposer is manufactured using semiconductor fab processes (but with
 | CoWoS-L (organic + silicon bridges) | bridges at silicon density | Multi-reticle 2.5D | B200, B300, Rubin |
 | SoIC (3D hybrid bonding) | ~6–9 µm Cu-Cu, shrinking | Die stacked on die | AMD MI300 (compute dies on I/O dies), X3D CPUs |
 
----
-
 ## HBM: The 3D Memory Stack
 
 **High Bandwidth Memory (HBM)** is itself a 3D integration story and deserves its own treatment here alongside the interposer. (For the full HBM specification, see [Chapter 9](./09_memory_types.md).)
@@ -154,8 +146,6 @@ Each TSV is ~5–10 µm diameter — tiny enough to pack thousands of them per d
 Latency is not HBM's advantage: from the GPU core, HBM and GDDR both take on the order of hundreds of nanoseconds. Its advantage is width.
 
 Five HBM3 stacks (as in H100 SXM5) at H100's ~5.2 Gb/s pin rate → **3.35 TB/s** (4.1 TB/s at the full HBM3 rate). This is what allows the roofline analysis in [Chapter 11](./11_memory_wall_and_bandwidth.md) to shift so dramatically for GPU clusters versus CPU servers.
-
----
 
 ## 3D Stacking: Logic-on-Logic
 
@@ -194,8 +184,6 @@ AMD 3D V-Cache (cross-section concept):
   │   CPU Compute Die (CCD)      │  ← bottom die (compute + L1/L2)
   └──────────────────────────────┘
 ```
-
----
 
 ## Chiplets: Disaggregating the Monolithic Die
 
@@ -264,7 +252,7 @@ This split lets AMD put high-performance CPU cores on expensive N5 silicon while
 - MI300A swaps two XCDs for three Zen 4 CPU dies (CCDs), making an APU with 128 GB of shared HBM
 - Total for MI300X: **192 GB HBM3** at 5.3 TB/s, 153B transistors across 12 dies
 
----
+<div class="lab" data-lab="split"></div>
 
 ## UCIe: Standardizing Die-to-Die Interconnect
 
@@ -284,8 +272,6 @@ UCIe 3.0 (2025) raises the 2D data rate to 48 and 64 GT/s.
 
 UCIe makes it possible to buy a compute chiplet from one vendor, an HBM controller chiplet from another, and an I/O die from a third — and assemble them. This is the "chiplet marketplace" vision; it is still early but is actively shaping [Chapter 35](./35_where_the_industry_is_headed.md)'s post-Moore roadmap.
 
----
-
 ## Packaging Technologies: Full Comparison
 
 | Technology | Integration | Connection pitch | Examples | ML relevance |
@@ -298,8 +284,6 @@ UCIe makes it possible to buy a compute chiplet from one vendor, an HBM controll
 | SoIC (TSMC 3D) | Die on die, hybrid bonded | ~6–9 µm | MI300 XCD-on-IOD | Dense 3D compute |
 | HBM DRAM stack (3D) | DRAM on DRAM via TSV | ~55 µm micro-bumps to interposer | Every AI accelerator | Training and inference bandwidth |
 | AMD 3D V-Cache | SRAM on logic | ~9 µm hybrid bond | Ryzen X3D, EPYC Genoa-X | Cache-heavy workloads |
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -331,8 +315,6 @@ Concretely:
 - The reason MI300X can hold a 70B model in one device (192 GB) is aggressive HBM stacking on an interposer.
 
 None of these are software decisions — but they set the envelope within which every software decision you make (batching, quantization, parallelism strategy) plays out.
-
----
 
 ## Key Takeaways
 
@@ -382,9 +364,3 @@ None of these are software decisions — but they set the envelope within which 
 | UCIe specifications | UCIe Consortium | [uciexpress.org/specifications](https://www.uciexpress.org/specifications) | Die-to-die standard |
 | Intel EMIB and Foveros | Intel | [intel.com/content/www/us/en/foundry/packaging…](https://www.intel.com/content/www/us/en/foundry/packaging.html) | 2.5D bridges and 3D stacking |
 | AMD 3D V-Cache (ISSCC 2022) | Wuu et al., ISSCC 2022 | [doi.org/10.1109/ISSCC42614.2022.9731565](https://doi.org/10.1109/ISSCC42614.2022.9731565) | Hybrid-bonded SRAM on logic |
-
----
-
-**Next:** [Appendix F — Glossary](./appendix_f_glossary.md) — Every acronym and term from the guide, defined in one place.
-
-[← Back to Table of Contents](./README.md)

@@ -1,18 +1,16 @@
 ---
-title: "Chapter 7 — Types of Chips: A Taxonomy"
+title: "A family tree of chips"
+tease: "nine answers to one question about how to spend silicon"
+dek: "CPU, GPU, TPU, NPU, DSP, FPGA. Each answers the same question: what will you give up in order to be fast?"
+ten: "A Swiss army knife can do everything, but you would not chop onions for a hundred people with it. A bread machine makes wonderful bread and nothing else. Chips are like that. Some can do any job slowly. Some do one job incredibly fast. The more you know about the job, the more special the tool can be."
+try: "Look in your kitchen. Which tool can do the most different jobs? Which does only one? Which of the two do you own because it saves time every day?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 7 — Types of Chips: A Taxonomy
 
 You've read papers that benchmark on "A100s," blogs that mention "edge NPUs," datasheets for "Xilinx FPGAs," and job posts asking for experience with "custom ASICs." These are all chips, but they are strikingly different objects — different programming models, different performance profiles, different roles in an ML system. Before the deep-dive chapters in Part III, you need a **map**.
 
 This chapter is that map. We survey the full spectrum from general-purpose CPU to fixed-function ASIC, explain the fundamental tradeoff (flexibility vs efficiency), define each chip type in one solid paragraph, and then collect everything into a master comparison table. By the end, you will know *why* you train on GPUs, serve inference on NPUs or ASICs, and occasionally prototype on FPGAs — not as received wisdom, but as a necessary consequence of physics and economics.
 
 > **The one-sentence version:** Every chip type is a different answer to the question "how should we spend our transistor budget given the flexibility we need and the efficiency we demand?" — and ML is systematically pushing the answer toward specialization.
-
----
 
 ## The Fundamental Tradeoff: Flexibility vs Efficiency
 
@@ -57,7 +55,7 @@ CPU   →   GPU   →   FPGA   →   DSP   →   NPU/TPU   →   ASIC   →   IS
 
 > **Key insight for ML:** Research and training require flexibility (trying new architectures, new ops, debugging). Production inference on high volume, known workloads rewards specialization. This is exactly why you see **GPUs dominating training** and **NPUs/ASICs dominating inference** as ML matures.
 
----
+<div class="lab" data-lab="plots"></div>
 
 ## The Chip Types, Defined
 
@@ -181,8 +179,6 @@ MCUs are becoming ML-relevant as **TinyML**: running tiny CNNs or keyword-spotti
 
 **APU** usually refers to AMD's integrated CPU+GPU die (Ryzen "APU" parts: unified LPDDR5 memory shared between CPU and iGPU, 4–12 RDNA GPU compute units). Also sometimes used loosely for any AI-accelerated processor. Apple's M-series chips are sometimes called APUs in informal usage. Not a separate category — an SoC where CPU and GPU are on the same die with shared memory.
 
----
-
 ## The Master Comparison Table
 
 | Chip Type | Primary Purpose | Parallelism Style | Flexibility | Typical Dtypes | Perf/Watt | Programmability | Where Used | Example Parts |
@@ -197,8 +193,6 @@ MCUs are becoming ML-relevant as **TinyML**: running tiny CNNs or keyword-spotti
 | **ASIC** | One specific workload | Custom (systolic, dataflow, etc.) | None (fixed) | Custom (INT8, FP8, INT4) | Highest | Fixed; often SDK | High-volume inference, Google/AWS/Meta AI | Google TPU, AWS Trainium, Groq LPU |
 | **SoC** | Integrated heterogeneous system | CPU + GPU + NPU + DSP on one die | High (via sub-engines) | All (per sub-engine) | Very High | Per-engine APIs | Mobile, embedded, laptops, edge servers | Apple M4, Qualcomm Snapdragon X, NVIDIA Orin |
 | **MCU** | Embedded control, TinyML | SIMD (Helium/MVE), scalar | Medium | INT8, INT16, FP32 (tiny) | Ultra High | C, bare-metal, RTOS | IoT, sensors, wake-word, anomaly detection | STM32H7, Nordic nRF9160, ARM Cortex-M85 |
-
----
 
 ## Key Axes Explained
 
@@ -270,8 +264,6 @@ result = model.predict({"input": data})  # ANE executes, no PCIe copy
 
 Contrast with a discrete GPU setup: every tensor transfer between CPU RAM and GPU VRAM costs 16–128 GB/s PCIe bandwidth (vs on-chip memory fabric at TB/s speeds). SoC integration eliminates this bottleneck for edge/laptop deployments.
 
----
-
 ## Choosing a Chip: A Decision Path
 
 The table above is the map; the flowchart below is a route through it. It asks the questions an architect asks first, in the order that eliminates options fastest.
@@ -319,39 +311,31 @@ The table above is the map; the flowchart below is a route through it. It asks t
 <div class="diagram-title">Chip Taxonomy: Flexibility vs Efficiency</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">🖥️</div>
     <div class="card-title">CPU</div>
     <div class="card-desc">Max flexibility. Low perf/watt for ML. Essential for host control. VNNI/AMX for INT8 inference.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🎮</div>
     <div class="card-title">GPU</div>
     <div class="card-desc">ML training workhorse. Thousands of SIMT threads + Tensor Cores. CUDA ecosystem. Programmable.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🧮</div>
     <div class="card-title">TPU / ASIC</div>
     <div class="card-desc">Highest efficiency for matmul-dominated inference/training. Systolic arrays. Limited flexibility.</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">📱</div>
     <div class="card-title">NPU / DSP</div>
     <div class="card-desc">Edge inference: milliwatts, INT8/INT4. Vendor SDK. Apple ANE, Hexagon, Renesas DRP-AI.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">🔌</div>
     <div class="card-title">FPGA</div>
     <div class="card-desc">Post-silicon reconfigurable. Prototyping + low-latency inference. HDL / HLS programming.</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">📷</div>
     <div class="card-title">SoC / ISP</div>
     <div class="card-desc">Integration: CPU + GPU + NPU + ISP on one die. Zero-copy memory sharing. Apple M, Snapdragon.</div>
   </div>
 </div>
 </div>
-
----
 
 ## Numerical Perspective: Efficiency Numbers
 
@@ -386,8 +370,6 @@ for name, v in sorted(chips.items(), key=lambda x: -x[1]["tops_int8"] / x[1]["td
 
 The trend: **edge NPUs reach roughly 2–3× the TOPS/W of datacenter GPUs** at a thousandth of the absolute power, and each GPU generation narrows the gap (H100 → B200 is +60 % TOPS/W). In the datacenter, GPUs and ASICs built on the same process node land within about a factor of two of each other; the node and the memory system usually matter more than the chip's category.
 
----
-
 ## Why This Matters for Model Optimization
 
 The chip taxonomy maps directly to where your model lives in its lifecycle:
@@ -419,8 +401,6 @@ The chip taxonomy maps directly to where your model lives in its lifecycle:
 - The time from "idea" to "running on GPU" is hours; from "idea" to "running on custom ASIC" is years and tens of millions of dollars.
 
 This is the **hardware-software co-design loop** at the industry scale: researchers discover what works on GPUs, and the insights flow into the next generation of specialized silicon.
-
----
 
 ## Key Takeaways
 
@@ -469,9 +449,3 @@ This is the **hardware-software co-design loop** at the industry scale: research
 | AMD Instinct MI300X data sheet | AMD, 2023 | [amd.com/en/products/accelerators/instinct/mi3…](https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html) | MI300X throughput and board power |
 | Intel Advanced Matrix Extensions overview | Intel | [intel.com/content/www/us/en/products/docs/acc…](https://www.intel.com/content/www/us/en/products/docs/accelerator-engines/advanced-matrix-extensions/overview.html) | AMX operations per cycle per core |
 | A Configurable Cloud-Scale DNN Processor for Real-Time AI (Brainwave) | J. Fowers et al., ISCA 2018 | [doi.org/10.1109/ISCA.2018.00012](https://doi.org/10.1109/ISCA.2018.00012) | FPGAs for low-latency datacenter inference |
-
----
-
-**Next:** [Chapter 8 — Parallel Processing](./08_parallel_processing.md) — We go deep on ILP, superscalar execution, SIMD, SIMT, multicore, Flynn's taxonomy, and Amdahl's Law — the concepts that explain why all these chip types are built around parallelism.
-
-[← Back to Table of Contents](./README.md)

@@ -1,18 +1,16 @@
 ---
-title: "Chapter 10 — Memory Management"
+title: "Finding your bytes"
+tease: "addresses, caches, and keeping copies honest"
+dek: "Every program believes it owns the whole memory. Hardware and operating system keep up the illusion, at a price."
+ten: "Every program thinks it lives alone in a big house with rooms numbered from one. In truth it is a hotel. A clerk with a big book knows that your room 5 is really room 3,081. The clerk remembers the last few answers, so it is quick, until you start asking for rooms all over the hotel."
+try: "Hide ten things around the flat and write a list: number and place. Ask someone to fetch number 7. Now see how fast they are when they ask for the same one twice."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 10 — Memory Management
 
 [Chapter 9](./09_memory_types.md) catalogued the hardware: SRAM, DRAM, HBM, the hierarchy of speed and capacity. But having fast memory is only half the problem. The other half is *managing it* — making sure the right data is in the right level at the right time, at the right address, visible to the right processor. If you've ever wondered why `tensor.contiguous()` matters, why `pin_memory=True` in a DataLoader speeds things up, why `NCHW` and `NHWC` have different performance, or why NUMA topology affects multi-GPU training even though you haven't written a single line of C — this chapter has the answers.
 
 Memory management is the software/hardware interface that makes the memory hierarchy invisible to programs while ensuring it performs well. It operates at several layers simultaneously: **virtual memory** (translating addresses, protecting processes from each other), **caching** (transparently migrating hot data toward the CPU), and **coherence** (ensuring multiple cores and GPUs see a consistent view of shared state). Each layer has failure modes that appear as mysterious slowdowns in ML workloads.
 
 > **The one-sentence version:** Memory management is the full hardware+OS stack that translates program addresses to physical locations, caches hot data automatically, and maintains consistency across cores — and its failure modes (TLB misses, cache thrash, coherence traffic, NUMA penalties) are real performance hazards in large-model training and inference.
-
----
 
 ## Why We Need Memory Management
 
@@ -25,8 +23,6 @@ Consider a server with 4 GPUs, 96 CPU cores, 1.5 TB of DDR5, and a 70B-parameter
 5. **Memory on different NUMA nodes has different latency.** Ignoring this causes 10–40% throughput losses in multi-socket servers.
 
 Each of these problems has a hardware/OS solution. We cover them in order.
-
----
 
 ## Virtual Memory
 
@@ -98,7 +94,7 @@ grep HugePages /proc/meminfo
 # HugePages_Free:       64
 ```
 
----
+<div class="lab" data-lab="pages"></div>
 
 ## Caches in Depth
 
@@ -116,17 +112,14 @@ A **cache** must decide where to store each cache line. Three main policies:
 <div class="diagram-title">Cache Associativity: Three Designs</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">1️⃣</div>
     <div class="card-title">Direct-Mapped</div>
     <div class="card-desc">Each memory block maps to exactly one cache slot (set). Simple, fast. High conflict-miss rate: two blocks at addresses 0 and N (N = cache size) evict each other repeatedly.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🔀</div>
     <div class="card-title">N-way Set-Associative</div>
     <div class="card-desc">Cache divided into sets of N ways. A block maps to one set but any way within it. Reduces conflict misses dramatically. Modern L1/L2/L3: 4–16 way. Most common design.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🌐</div>
     <div class="card-title">Fully Associative</div>
     <div class="card-desc">A block can go anywhere. Zero conflict misses. Expensive: requires comparing all tags simultaneously. Used for small, critical structures like TLBs and victim caches.</div>
   </div>
@@ -161,17 +154,14 @@ Every cache miss falls into one of three categories:
 <div class="diagram-title">The Three C's of Cache Misses</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">1️⃣</div>
     <div class="card-title">Compulsory (Cold) Misses</div>
     <div class="card-desc">First access to any address — data was never in cache. Unavoidable; happens once per cache line. Prefetching hides these. Dominant during model weight loading.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">2️⃣</div>
     <div class="card-title">Capacity Misses</div>
     <div class="card-desc">The working set is larger than the cache — lines get evicted before reuse even with perfect placement. Solved only by a bigger cache. Dominant when weight matrix >> L3.</div>
   </div>
   <div class="diagram-card red">
-    <div class="card-icon">3️⃣</div>
     <div class="card-title">Conflict Misses</div>
     <div class="card-desc">Two heavily-used lines compete for the same cache set — one evicts the other even though the cache has overall space. Solved by higher associativity. Rarer with modern 16-way caches.</div>
   </div>
@@ -249,8 +239,6 @@ def matmul_blocked(A, B, block=64):
 
 This is conceptually what **cuBLAS, OneDNN, and Flash Attention** do — tile computations to maximize cache reuse and minimize DRAM traffic. On GPU, the "cache" is **shared memory** (up to 228 KB per SM on H100 and B200), and tiling is done explicitly in the CUDA kernel.
 
----
-
 ## Cache Coherence
 
 ### The Problem
@@ -272,22 +260,18 @@ Without coherence, parallel programs are **undefined**. Hardware must enforce: *
 <div class="diagram-title">MESI Cache Line States</div>
 <div class="diagram-grid cols-2">
   <div class="diagram-card accent">
-    <div class="card-icon">✏️</div>
     <div class="card-title">M — Modified</div>
     <div class="card-desc">Line is in this cache only; dirty (differs from DRAM). DRAM copy is stale. Must write-back before another cache can read.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🔒</div>
     <div class="card-title">E — Exclusive</div>
     <div class="card-desc">Line is in this cache only; clean (matches DRAM). Can be promoted to M on a write without notifying others. Silent transition.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">📖</div>
     <div class="card-title">S — Shared</div>
     <div class="card-desc">Line is in multiple caches; clean. Any core can read. A write must first invalidate all other copies (RFO: Read For Ownership).</div>
   </div>
   <div class="diagram-card red">
-    <div class="card-icon">🚫</div>
     <div class="card-title">I — Invalid</div>
     <div class="card-desc">Line is not valid in this cache. A read triggers a cache miss, initiating a fetch from DRAM or a modified cache line in another core.</div>
   </div>
@@ -319,8 +303,6 @@ data = np.zeros(1024, dtype=np.float32)
 
 In PyTorch: gradient accumulation buffers, counters, and locks can suffer from false sharing. Libraries like `torch.distributed` and `deepspeed` are carefully designed to avoid this.
 
----
-
 ## Memory Consistency Models
 
 **Coherence** says "every core eventually sees a write to address $X$." **Consistency** says "in what order do writes to *different* addresses become visible?"
@@ -330,8 +312,6 @@ In PyTorch: gradient accumulation buffers, counters, and locks can suffer from f
 - **Weak/Release Consistency:** ARM, POWER, RISC-V. Stores and loads can be reordered aggressively by hardware for performance; memory barriers (`DMB`/`DSB` on ARM, `FENCE` on RISC-V) enforce ordering at specific points.
 
 For ML: PyTorch's `torch.distributed` operations, CUDA's `__threadfence()` and `__threadfence_system()`, and Python's `threading.Lock()` all insert the appropriate barriers. You generally don't need to manage this manually — but understanding it explains why GPU kernels need `__syncthreads()` after shared memory writes, and why naïve `atomicAdd` accesses are slower on relaxed-consistency architectures.
-
----
 
 ## NUMA — Non-Uniform Memory Access
 
@@ -378,8 +358,6 @@ loader = DataLoader(
 ```
 
 **Pinned memory** (page-locked, non-pageable) lets the GPU DMA engine copy directly from host RAM to GPU VRAM without a CPU intermediate copy — critical for avoiding PCIe transfer overhead when streaming training data.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -449,8 +427,6 @@ x_nhwc = x_nchw.to(memory_format=torch.channels_last)  # PyTorch channels_last
 conv = torch.nn.Conv2d(256, 256, 3, padding=1).to(memory_format=torch.channels_last)
 ```
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -499,8 +475,6 @@ A single transformer forward pass on a multi-GPU node involves all the memory ma
 
 Each step is a negotiation with the memory hierarchy. Understanding these layers is why ML systems engineers spend so much time on memory layout, pinning, affinity, and tiling.
 
----
-
 ## Key Takeaways
 
 - **Virtual memory** gives each process its own address space; the **MMU** translates virtual → physical addresses using page tables. The **TLB** caches recent translations (~1 cycle hit vs ~100–300 cycle miss on a page-table walk).
@@ -548,9 +522,3 @@ Each step is a negotiation with the memory hierarchy. Understanding these layers
 | NVIDIA Grace Hopper Superchip Architecture | NVIDIA, 2023 | [resources.nvidia.com/en-us-grace-cpu/nvidia-g…](https://resources.nvidia.com/en-us-grace-cpu/nvidia-grace-hopper) | NVLink-C2C cache-coherent CPU–GPU memory |
 | Linux kernel documentation: Transparent Hugepage Support | Linux kernel | [docs.kernel.org/admin-guide/mm/transhuge.html](https://docs.kernel.org/admin-guide/mm/transhuge.html) | THP modes and huge-page behaviour |
 | PyTorch: Channels Last Memory Format | PyTorch tutorials | [pytorch.org/tutorials/intermediate/memory_for…](https://pytorch.org/tutorials/intermediate/memory_format_tutorial.html) | NHWC layout and its convolution speedups |
-
----
-
-**Next:** [Chapter 11 — Memory Wall & Bandwidth](./11_memory_wall_and_bandwidth.md) — We quantify exactly how badly memory limits compute using the roofline model and arithmetic intensity — the tools that explain why almost every large-model inference workload is memory-bound.
-
-[← Back to Table of Contents](./README.md)

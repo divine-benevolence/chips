@@ -1,18 +1,16 @@
 ---
-title: "Chapter 6 — Languages & Nomenclature of the Stack"
+title: "Names for every layer"
+tease: "from Python to CUDA to Verilog to photomask"
+dek: "Dozens of languages and names, each for one layer of the stack. Know the layer and the name makes sense."
+ten: "When you say “make the picture brighter”, nobody in the chip understands you. Your sentence is translated, then translated again, and again, until it is only on and off. Every translator speaks two languages: the one above and the one below. Most of the strange words in computing are names of translators."
+try: "Explain how to make a sandwich to a grown-up. Then to someone who has never seen bread. Then to a robot that knows only up, down, left, right, open and close."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 6 — Languages & Nomenclature of the Stack
 
 When a colleague says "I wrote a custom kernel," do they mean a Linux kernel module or a CUDA function? When a hardware engineer says "the RTL passed timing," what does "RTL" mean? When you read a conference paper claiming "we implemented the attention operator in Triton," what layer of the stack is that? The hardware/software world is awash in overloaded terminology — words like *kernel*, *microcode*, *driver*, *firmware*, and *assembler* each mean something precise, but that precision is rarely explained.
 
 This chapter is the demystification chapter. We build the full vocabulary of the stack from silicon up to Python, show real (short) authentic code at every layer, and explain exactly what happens to your PyTorch line as it descends — from Python bytecode through the framework, the compiler, the driver, the ISA, the microarchitecture, and finally to switching transistors.
 
 > **The one-sentence version:** Every layer of the hardware/software stack is a contract that hides complexity below it; knowing which layer you're at tells you what you can control, how portable your work is, and how much it will cost.
-
----
 
 ## The Full Stack, Visualized
 
@@ -35,7 +33,7 @@ This chapter is the demystification chapter. We build the full vocabulary of the
 
 We will walk this stack from the bottom up, then re-examine the GPU-specific column, then close with the definitive glossary table.
 
----
+<div class="lab" data-lab="names"></div>
 
 ## Part 1: From Silicon Up — the Software Side
 
@@ -283,8 +281,6 @@ void matmul_f32(const float* restrict A,  /* [M*K], row-major */
 
 **C++** adds object-orientation, templates, RAII, and the standard library. PyTorch's ATen and Torch libraries are almost entirely C++. CUDA kernels can be written in a C-like dialect with CUDA extensions.
 
----
-
 ## Part 2: The Hardware Description Side
 
 ### RTL — Register-Transfer Level
@@ -417,8 +413,6 @@ LOOP: for (int i = 0; i < 64; i++) {
 ```
 
 HLS bridges the gap between algorithm (C) and silicon. Tools: **Xilinx/AMD Vitis HLS**, **Catapult HLS** (Siemens), **Intel HLS Compiler**. Used extensively for FPGA acceleration and increasingly for ASIC design. The synthesis flow from RTL to a gate-level netlist is covered in [Chapter 31](./31_chip_design_flow.md).
-
----
 
 ## Part 3: The Accelerator Side
 
@@ -676,8 +670,6 @@ Call stack when you call cuda kernel:
 
 When you see errors like `CUDA error: device-side assert triggered` or `NCCL error: unhandled system error`, they originate at or below the runtime layer.
 
----
-
 ## Tracing a PyTorch Line Through the Stack
 
 Let's make this concrete. What happens when you execute `y = x @ w` on a CUDA tensor?
@@ -719,8 +711,6 @@ y = compiled_fn(x, w)
 ```
 
 TorchInductor generates a **Triton kernel** (or falls back to cuBLAS for large GEMMs), compiles Triton → PTX via LLVM → driver JIT → SASS. The path is longer but the result can be faster because the compiler can fuse operations (e.g., matmul + activation + layer norm in one kernel launch, avoiding round-trips to HBM).
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -764,8 +754,6 @@ TorchInductor generates a **Triton kernel** (or falls back to cuBLAS for large G
 | **ISA** | Instruction Set Architecture: the hardware/software contract (Chapter 5) | Architecture |
 | **Microarchitecture** | The implementation of an ISA in silicon | Architecture |
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -799,8 +787,6 @@ TorchInductor generates a **Triton kernel** (or falls back to cuBLAS for large G
 </div>
 
 The key principle: **each layer is a contract that lets the layer above ignore everything below**. Triton programmers don't write PTX. PTX programmers don't write SASS. This is why the stack exists — but understanding the layer below yours tells you what is truly possible and what the limits are.
-
----
 
 ## Key Takeaways
 
@@ -850,9 +836,3 @@ The key principle: **each layer is a contract that lets the layer above ignore e
 | FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning | T. Dao, 2023 | [arxiv.org/abs/2307.08691](https://arxiv.org/abs/2307.08691) | A CUDA/CUTLASS kernel, not a Triton one |
 | IEEE 1800-2023 SystemVerilog (free via the IEEE GET program) | IEEE / Accellera, 2023 | [accellera.org/downloads/ieee](https://www.accellera.org/downloads/ieee) | RTL and verification language used in the examples |
 | HIP Programming Guide | AMD ROCm | [rocm.docs.amd.com/projects/HIP/en/latest](https://rocm.docs.amd.com/projects/HIP/en/latest/) | HIP syntax, gfx targets, ROCm runtime |
-
----
-
-**Next:** [Chapter 7 — Types of Chips: A Taxonomy](./07_types_of_chips_taxonomy.md) — The map of all chip types — CPU, GPU, TPU, NPU, DSP, FPGA, ASIC — and the flexibility/efficiency tradeoff that explains why you train on GPUs and deploy on NPUs.
-
-[← Back to Table of Contents](./README.md)

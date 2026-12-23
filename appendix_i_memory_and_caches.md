@@ -1,10 +1,10 @@
 ---
-title: "Appendix I — Caches & the Memory Zoo"
+title: "Caches and the memory zoo"
+tease: "how a small memory pretends to be a large one"
+dek: "Registers, caches, DRAM, flash, and the small forgotten chips on the board. Each keeps a bit in a different way."
+ten: "Your school bag is small, but it feels as if you had all your books, because you pack the ones for today. If the timetable changes, you have the wrong ones and must walk home. A cache is the chip’s school bag. Most of the time the guess is right, and nobody notices how small it is."
+try: "For one day, write down every thing you fetch from another room. In the evening, choose five things you should have kept nearby."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix I — Caches & the Memory Zoo
 
 You keep hearing the words: **L1, L2, L3**, register file, shared memory, SRAM, DRAM, HBM, LPDDR, NAND, NOR, eFuse, MRAM, RRAM. They are not a random pile of acronyms. Every one of them is an answer to the same question — *where should this bit live so it is close enough, big enough and cheap enough?* — asked at a different place in the machine.
 
@@ -19,8 +19,6 @@ This appendix is the field guide. It draws the whole map first, then zooms in: t
   <div class="stat"><div class="stat-num"><em>6</em> vs <em>1</em></div><div class="stat-label">transistors per bit: SRAM vs DRAM</div></div>
   <div class="stat"><div class="stat-num"><em>64</em> B</div><div class="stat-label">a cache line: the unit every level moves</div></div>
 </div>
-
----
 
 ## The Map: Every Memory, From the Core Outward
 
@@ -87,8 +85,6 @@ Because three things fight each other, and no single technology wins all three:
 
 So designers do the next best thing: build a small amount of very fast memory, a large amount of cheap memory, and arrange things so that **most accesses hit the small fast one**. That trick only works because programs have *locality*, which is where caches come in.
 
----
-
 ## Three Ways to Store a Bit
 
 Almost every memory on a chip is one of three physical ideas: **a latch** (SRAM, registers), **a charged capacitor** (DRAM, HBM) or **trapped charge in a transistor** (flash). Newer memories store a bit as a *resistance* instead.
@@ -113,8 +109,6 @@ The full menu of memory technologies you will meet on or around a chip:
 | **RRAM / ReRAM** | Resistance of a filament formed in an oxide | Yes | ~10–100 ns | Medium–high | Embedded NVM in some MCUs; research on analog compute-in-memory |
 | **PCM** | Crystalline vs amorphous glass (resistance) | Yes | ~100s ns | High | Intel Optane / 3D XPoint (discontinued 2022); research on analog AI |
 | **FeRAM / FeFET** | Polarization of a ferroelectric | Yes | ~10s ns | Medium | Low-power MCUs, smart cards; ferroelectric DRAM and FeFET are in research |
-
----
 
 ## Caches: How a Small Memory Pretends to Be a Big One
 
@@ -219,8 +213,6 @@ Put it together and a single load instruction walks down the hierarchy until som
 </div>
 <!-- /flowchart:memory_lookup -->
 
----
-
 ## Inside Real Chips: Who Has Which Memory
 
 ### A CPU core and its package
@@ -234,7 +226,7 @@ Put it together and a single load instruction walks down the hierarchy until som
 <div class="blk mem" style="grid-area:mc">DDR5 memory controllers<small>(on the I/O die) → DIMMs</small></div><div class="blk io" style="grid-area:io">PCIe / CXL<small>→ SSDs, GPUs, CXL memory</small></div>
 </div>
 </div>
-<div class="die-legend"><span style="--k:rgba(249,115,22,.7)">cores with private registers, L1, L2</span><span style="--k:rgba(59,130,246,.7)">shared L3</span><span style="--k:rgba(168,85,247,.7)">path to DRAM</span><span style="--k:rgba(148,163,184,.7)">I/O</span></div>
+<div class="die-legend"><span style="--k:var(--c3)">cores with private registers, L1, L2</span><span style="--k:var(--c1)">shared L3</span><span style="--k:var(--c4)">path to DRAM</span><span style="--k:var(--ink-3)">I/O</span></div>
 <div class="die-caption">An AMD Zen 5 compute die (CCD), stylised: eight cores, each with 32 KB L1i, 48 KB L1d and 1 MB L2, sharing a 32 MB L3. The memory controllers live on a separate I/O die (<a href="./14_cpus.html">Chapter 14</a>).</div>
 </div>
 
@@ -250,7 +242,7 @@ Put it together and a single load instruction walks down the hierarchy until som
 </div>
 <div class="hbm-col"><div class="hbm">HBM3</div><div class="hbm">HBM3</div><div class="hbm">80 GB total</div></div>
 </div>
-<div class="die-legend"><span style="--k:rgba(232,145,106,.7)">SMs: register file + L1/shared memory</span><span style="--k:rgba(59,130,246,.7)">L2</span><span style="--k:#5d4790">HBM stacks (DRAM)</span></div>
+<div class="die-legend"><span style="--k:var(--c3)">SMs: register file + L1/shared memory</span><span style="--k:var(--c1)">L2</span><span style="--k:var(--c4)">HBM stacks (DRAM)</span></div>
 <div class="die-caption">NVIDIA H100, stylised: ~33 MB of registers and ~33 MB of L1/shared memory spread over 132 SMs, a 50 MB L2, and 80 GB of HBM3 on the package. A GPU holds more data in registers than in its L1s, the opposite of a CPU.</div>
 </div>
 
@@ -272,8 +264,6 @@ The striking thing about a GPU is how much of its fast memory is **software-mana
 | **Microcontroller** | a few | sometimes a tiny cache | 64 KB–2 MB SRAM | NOR flash or MRAM for program code | Code often runs directly from flash |
 
 Two design philosophies run through this table. **Hardware-managed caches** (CPUs, most of a GPU's L1 and L2) make programs fast without the programmer's help. **Software-managed scratchpads** (GPU shared memory and Tensor Memory, TPU VMEM, Groq, Cerebras) waste no energy on tags and guesswork, but only pay off when a compiler or kernel author plans every byte. AI accelerators lean hard toward the second, because neural-network access patterns are known in advance.
-
----
 
 ## The Memory Chips You Never Think About
 
@@ -303,8 +293,6 @@ A few of these deserve a sentence each:
 - **Inside an SSD.** An SSD is a computer: a controller with its own CPU cores, a DRAM cache holding the map from logical blocks to NAND pages (budget SSDs borrow host memory instead, "HMB"), and NAND dies, part of which runs in fast single-bit-per-cell mode as a write cache.
 - **TCAM.** Network switches use ternary content-addressable memory, which searches every entry at once by content instead of by address, to look up routes in a single cycle.
 
----
-
 ## Emerging and Future Memories
 
 <div class="datasheet">
@@ -332,8 +320,6 @@ A few of these deserve a sentence each:
 - **MRAM and RRAM** are winning the embedded job that flash can no longer do at advanced nodes: holding a microcontroller's program and data without power. Both are also the leading candidates for **analog compute-in-memory**, where a matrix of resistances performs a matrix-vector multiply in place ([Chapter 35](./35_where_the_industry_is_headed.md)).
 - **Persistent memory** had its big test with Intel Optane (phase-change based), which was fast and durable but discontinued in 2022 for lack of a market between DRAM and flash. CXL-attached DRAM and fast SSDs now fill that gap.
 - **High-bandwidth flash** — NAND stacked and wired like HBM — has been proposed (SanDisk and SK hynix announced work on a standard in 2025) as a way to hold huge model weights for read-mostly inference near an accelerator.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -408,9 +394,3 @@ A few of these deserve a sentence each:
 | Computing's Energy Problem (and what we can do about it) | Horowitz, ISSCC 2014 | [doi.org/10.1109/ISSCC.2014.6757323](https://doi.org/10.1109/ISSCC.2014.6757323) | Energy of SRAM vs DRAM accesses |
 | FlashAttention | Dao et al., 2022 | [arxiv.org/abs/2205.14135](https://arxiv.org/abs/2205.14135) | Tiling attention into on-chip SRAM |
 | In-memory computing with resistive switching devices | Ielmini & Wong, Nature Electronics 2018 | [doi.org/10.1038/s41928-018-0092-2](https://doi.org/10.1038/s41928-018-0092-2) | RRAM, PCM and MRAM; in-memory computing |
-
----
-
-**Next:** [Back to the Table of Contents](./README.md) — You have reached the end of the appendices; the [Interactive Labs](./labs.md) and [Accelerator Atlas](./atlas.md) are good places to keep exploring.
-
-[← Back to Table of Contents](./README.md)

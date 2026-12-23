@@ -1,18 +1,16 @@
 ---
-title: "Chapter 17 — NPUs & Edge AI Accelerators"
+title: "NPUs"
+tease: "AI on a battery"
+dek: "A small multiplying machine inside your phone, built for short numbers and for almost no power."
+ten: "Your phone can recognise your face without asking a big computer far away. It has a tiny helper that knows only one trick: multiplying lots of small numbers while sipping electricity. If the phone used its main brain for that, your pocket would get hot and the battery would be empty by lunch."
+try: "Switch a phone to flight mode and try what still works: face unlock, dictation, finding “dog” in your photos. Those run on the chip in your hand."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 17 — NPUs & Edge AI Accelerators
 
 Every time your phone's camera decides it's looking at a face, or your earbuds transcribe speech, or a security camera distinguishes a person from a shrub, a tiny chip called a **Neural Processing Unit (NPU)** performs a real-time neural network inference — consuming only milliwatts, with no connection to a data center. The NPU is one of the fastest-growing categories in chip design: nearly every smartphone, laptop, automobile, and IoT device now integrates one. Yet for ML practitioners who work in the cloud, edge NPUs are often a black box with mystifying capability gaps.
 
 This chapter tears that black box open. We start from the constraints that define edge AI — power, thermal, memory, latency — and derive why NPU architecture looks so different from a GPU or TPU. We then survey the major real-world NPUs (Apple, Qualcomm, Google, ARM, MediaTek, Intel, Renesas), examine the software frameworks that route work to them, and map everything back to your model-design decisions: why INT8 is the edge default, why small models matter, and why operator coverage determines whether your model runs on the NPU at all.
 
 > **The one-sentence version:** An NPU is a low-power MAC array — often INT8 or INT4 — integrated into an SoC alongside the CPU and GPU, engineered from the start for quantized neural networks, where the primary goal is maximize TOPS/W rather than raw TOPS.
-
----
 
 ## The Edge Inference Constraint Set
 
@@ -55,8 +53,6 @@ These constraints cascade into a specific set of hardware design choices:
 3. **Real-time latency → deterministic scheduling.** Unlike GPUs with their warp scheduler, most NPUs use a **compile-time static schedule**: the compiler tiles the network into operations and schedules each tile to run at a predetermined cycle, so there is zero runtime scheduling overhead and no cache-miss unpredictability.
 
 4. **No reprogrammability → fixed operator support.** An NPU's instruction set covers a fixed set of operations: convolution, depthwise convolution, fully-connected, pooling, element-wise add, sigmoid, softmax. Any operation outside that set **falls back to the CPU or GPU**, often at 10–100× slower throughput. Operator coverage is the #1 practical gotcha in edge deployment.
-
----
 
 ## NPU Architecture Fundamentals
 
@@ -103,8 +99,6 @@ The dataflow strategy determines how weights, activations, and partial sums are 
 | **Row-stationary** | Maximizes overall reuse | Mixed workloads | Eyeriss academic |
 
 Most production NPUs use **output-stationary** for image convolutions (many spatial positions, one output accumulator per position) and **weight-stationary** for dense fully-connected layers.
-
----
 
 ## Survey of Real-World Edge NPUs
 
@@ -196,17 +190,14 @@ The Intel NPU is implemented as a **multi-cluster VLIW DL accelerator** with INT
 <div class="diagram-title">Renesas DRP-AI Architecture</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">🔄</div>
     <div class="card-title">DRP (Dynamically Reconfigurable Processor)</div>
     <div class="card-desc">Array of configurable cells reprogrammed per layer; excels at pre/post-processing (resize, normalize, NMS)</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">⚙️</div>
     <div class="card-title">AI MAC Array (DRP-AI)</div>
     <div class="card-desc">INT8 MAC array for Conv/Linear inference; the RZ/V2H's DRP-AI3 reaches 8 TOPS dense and up to 80 TOPS on pruned (sparse) models, ~10 TOPS/W by Renesas's figures</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🚗</div>
     <div class="card-title">Target Markets</div>
     <div class="card-desc">Industrial vision, automotive ADAS, robotics — not smartphones; emphasis on real-time, deterministic, low-power</div>
   </div>
@@ -228,8 +219,6 @@ Renesas also produces the widely-used **RA** and **RZ** MCU/MPU families:
 - **RZ/V series** (Cortex-A + DRP-AI): real-time vision inference with the DRP-AI for industrial cameras and ADAS sensors.
 
 **Software:** Renesas provides the **DRP-AI TVM** (a fork of Apache TVM) that compiles ONNX or PyTorch models to DRP-AI binaries. The DRP pre-processing pipeline is configured via the DRP library (C API).
-
----
 
 ## TOPS as a Metric — and Why TOPS/W Matters More
 
@@ -263,8 +252,6 @@ But TOPS alone is a misleading metric for three reasons:
 | AMD XDNA 2 (Ryzen AI 300) | 50 | not published | — | — |
 
 Most vendors publish peak TOPS but not the NPU's own power, so TOPS/W comparisons between phone and laptop NPUs usually rest on estimates. When a vendor does publish efficiency, check whether it is measured at the dense INT8 rate or a sparse/INT4 "effective" rate: the RZ/V2H's 10× gap between its two TOPS figures is the example.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -349,8 +336,6 @@ print(f"INT4 size: {weight.numel() * 0.5 / 1e6:.1f} MB")  # 2 values per byte
 # INT4 size:  8.4 MB  ← 8× compression
 ```
 
----
-
 ## The Software Stack: Who Routes to the NPU?
 
 The software frameworks that sit between your PyTorch model and the NPU are a critical, often-painful layer. They implement **operator coverage** (what ops can run on the NPU), **model conversion** (translating PyTorch graphs to vendor-specific formats), and **fallback** (sending unsupported ops to CPU/GPU).
@@ -424,7 +409,7 @@ for node in edge_program.exported_program().graph.nodes:
         print(f"  {node.name}: {backend}")
 ```
 
----
+<div class="lab" data-lab="fallback"></div>
 
 ## On-Device LLM: The New Frontier
 
@@ -446,8 +431,6 @@ $$\text{AI} = \frac{2 \cdot d_{\text{model}}^2}{\text{(bytes per weight)} \times
 
 For INT4 (0.5 B/weight): AI = 2 / 0.5 = **4 FLOP/byte**: extremely memory-bound. The bound on decode speed is therefore memory bandwidth ÷ model bytes: a ~3B model at ~3.7 bits per weight is ~1.4 GB, so a phone's ~60 GB/s of LPDDR5X allows at most ~40 tokens/s, which is why Apple's measured ~30 tokens/s is close to the ceiling. The NPU's TOPS barely matter for decode; they matter for prefill (processing the prompt), which is compute-bound.
 
----
-
 ## Why This Matters for Model Optimization
 
 **1. Quantize to INT8 (minimum) before targeting any edge NPU.** FP32 and FP16 models will either be refused by the NPU or automatically quantized at runtime with poor calibration. Use post-training quantization (PTQ) with a representative calibration dataset for best accuracy. For 7B LLMs, use INT4 group-wise quantization (AWQ or GPTQ).
@@ -459,8 +442,6 @@ For INT4 (0.5 B/weight): AI = 2 / 0.5 = **4 FLOP/byte**: extremely memory-bound.
 **4. Match model size to NPU memory.** An 8 MB on-chip SRAM (e.g., Google Edge TPU) limits you to ~8 M INT8 parameters if you want zero DRAM access. A Snapdragon with 1 MB NPU SRAM for weights requires LPDDR streaming, making it bandwidth-bound. Understand the on-chip vs off-chip boundary for your target.
 
 **5. TOPS/W, not TOPS, drives the design tradeoff.** If your edge device has a 500 mW total SoC budget, a 10 TOPS @ 10 TOPS/W NPU and a 20 TOPS @ 5 TOPS/W NPU are not equivalent — the latter drains the battery faster for the same throughput. For always-on workloads (keyword spotting, wakeword detection), even 0.1 TOPS @ 500 TOPS/W (MCU territory) beats everything else.
-
----
 
 ## Key Takeaways
 
@@ -505,9 +486,3 @@ For INT4 (0.5 B/weight): AI = 2 / 0.5 = **4 FLOP/byte**: extremely memory-bound.
 | Neural Networks API deprecation (Android 15) | Android Developers | [developer.android.com/ndk/guides/neuralnetwor…](https://developer.android.com/ndk/guides/neuralnetworks/migration-guide) | NNAPI deprecated; migrate to LiteRT delegates |
 | Renesas RZ/V2H with DRP-AI3 | Renesas | [renesas.com/en/products/rz-v2h](https://www.renesas.com/en/products/rz-v2h) | 8 TOPS dense / 80 TOPS sparse, ~10 TOPS/W |
 | ExecuTorch documentation | PyTorch | [pytorch.org/executorch](https://pytorch.org/executorch/) | PyTorch's edge runtime and its Core ML / QNN back ends |
-
----
-
-**Next:** [Chapter 18 — DSPs](./18_dsps.md) — We look at the digital signal processor — the predecessor to the NPU and the compute engine behind always-on audio, baseband, radar, and the sensor pipeline that feeds most edge AI systems.
-
-[← Back to Table of Contents](./README.md)

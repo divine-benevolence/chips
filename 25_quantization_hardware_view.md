@@ -1,18 +1,16 @@
 ---
-title: "Chapter 25 — Quantization: The Hardware View"
+title: "Quantization"
+tease: "fewer bits always save space, and only sometimes time"
+dek: "Shorter numbers always take less memory. They only save time if the chip has units for them and the time was lost there."
+ten: "If you pack your suitcase smarter, everything fits into a smaller bag. That always helps with carrying. But it does not make the train faster. Shrinking the numbers in an AI model is the same: it always takes less room, and it is faster only if carrying was what held you up."
+try: "Write a page of numbers with three decimals. Now round them all to whole numbers and copy the page. How much shorter is it? Which numbers became useless?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 25 — Quantization: The Hardware View
 
 You quantize models for a living. You know `int8` weights shrink a checkpoint, that `fp8` is the new training hotness, that `int4` lets a 70B model fit on one card. What you may *not* have a crisp mental model for is **why** each of those helps — and, more importantly, **by exactly how much, and when it does nothing at all.** That gap is where projects go wrong: someone quantizes a model to INT4, expects a 4× speedup, and gets 1.0×, because they were compute-bound on hardware with no INT4 datapath. The bytes shrank; the wall-clock didn't move.
 
 This chapter dissects quantization strictly *from the silicon's point of view*. We build on three earlier chapters: the **memory wall** ([Chapter 11](./11_memory_wall_and_bandwidth.md)) tells us *when* fewer bytes equals more speed; the **number formats** ([Chapter 23](./23_number_formats_deep_dive.md)) tell us what INT8/FP8/FP4 actually are bit-for-bit; and **datatypes & silicon** ([Chapter 24](./24_datatypes_and_silicon.md)) tell us how a multiplier's transistor cost scales with bit-width. Here we fuse all three into a single predictive question: *given my workload and my GPU, will this quantization actually speed it up — and what will it cost me in accuracy?*
 
 > **The one-sentence version:** Quantization always saves **memory footprint** and (for memory-bound work) **bandwidth**, but it only saves **compute time** when the hardware has a native low-precision datapath *and* you were compute-bound to begin with — so "fewer bits" is a guaranteed memory win and a *conditional* speed win.
-
----
 
 ## The Three Hardware Wins, Quantified
 
@@ -22,17 +20,14 @@ Quantization buys you three distinct things. They are governed by different hard
 <div class="diagram-title">Three Independent Wins from Fewer Bits</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card green">
-    <div class="card-icon">📦</div>
     <div class="card-title">1. Memory Footprint</div>
     <div class="card-desc">Bytes per parameter. Always wins. Decides what <em>fits</em>: model + KV cache in HBM. fp16=2B, int8=1B, int4=0.5B.</div>
   </div>
   <div class="diagram-card accent">
-    <div class="card-icon">🚚</div>
     <div class="card-title">2. Memory Bandwidth</div>
     <div class="card-desc">Bytes streamed per token. Wins <em>when memory-bound</em> (LLM decode). Halving bits ≈ halving decode time. The dominant win for serving.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">⚙️</div>
     <div class="card-title">3. Compute Throughput</div>
     <div class="card-desc">Math ops/sec. Wins <em>only</em> with a native datapath + when compute-bound (prefill, training). int8 ≈ 2× bf16; fp4 ≈ 2× fp8.</div>
   </div>
@@ -120,8 +115,6 @@ This is the crux of the whole chapter. Put the workload on the roofline and the 
 | Fitting model in HBM | n/a | Footprint | Yes | Yes |
 
 > **The mental shortcut:** *Footprint always. Bandwidth when memory-bound. Throughput when compute-bound AND the datapath exists.* If you remember nothing else from this chapter, remember those three clauses.
-
----
 
 ## The Mechanics at the Hardware Level
 
@@ -245,8 +238,6 @@ For a big compute-bound GEMM, that tax is negligible — a few $O(MN)$ elementwi
 
 > **The rule:** a quantized kernel is only as fast as its *fusion*. If the dequant isn't fused into the GEMM, you pay for the data movement twice and the "speedup" evaporates. When you benchmark a quantized model and see no gain, suspect an unfused dequant before you suspect the hardware.
 
----
-
 ## To What Extent It Helps — and Where It Breaks
 
 Now the honest part. Quantization is not free accuracy and not free speed. Here is where it breaks and by how much.
@@ -338,8 +329,6 @@ The cleanest summary of the whole chapter is this honest table:
 
 > **The two-column truth:** the "memory save" column is a hardware *guarantee*. The "compute speedup" column is a *promise conditional on (a) the datapath existing and (b) you being compute-bound.* Practitioners get burned by reading the compute column as if it were the memory column.
 
----
-
 ## Real Hardware Support
 
 A quick map of what's actually in the silicon, because "does my GPU have the datapath" is the whole ballgame for the compute win (see [Chapter 24](./24_datatypes_and_silicon.md) for the per-generation deep dive).
@@ -395,8 +384,6 @@ This packing is exactly why INT4 needs **special kernels**:
 - The kernel also has to interleave the packed layout cleverly so that the unpack shifts line up with the tensor-core load pattern — which is why you can't just `tensor.to(int4)` and expect speed; you need a kernel that understands the packing. ([Chapter 24](./24_datatypes_and_silicon.md) covers how a multiplier's bit-width drives this.)
 
 > Packing density is a footprint/bandwidth win (2 weights/byte = half the bytes); it is **not** automatically a compute win. The compute path still runs in whatever precision the tensor core supports (FP16 on Hopper for INT4). Keep the wins separate — even here.
-
----
 
 ## Python: Quantize, Simulate the Integer GEMM, and Compute the Savings
 
@@ -508,8 +495,6 @@ INT4             0.5            35        10.4        96       4.0x
 
 One honest caveat: the BF16 row is a ceiling for a single memory system that could hold 140 GB, which one 80 GB H100 cannot. In practice that row runs on two GPUs with tensor parallelism, which is itself a cost the INT4 row avoids. That table is the bandwidth win, made concrete: **decode throughput scales inversely with bytes/param** — entirely a consequence of the memory wall, with no tensor-core involvement.
 
----
-
 ## Why This Matters for Model Optimization
 
 Quantization is the highest-leverage optimization you have, but only if you can *predict* what it will buy. The whole point of this chapter is to give you a mental model that answers, before you run a single benchmark: *will this quantization speed up my workload?*
@@ -597,9 +582,3 @@ The unifying idea, straight from [Chapter 11](./11_memory_wall_and_bandwidth.md)
 | DeepSeek-V3 Technical Report | DeepSeek-AI, 2024 | [arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437) | Fine-grained FP8 training, FP32 promotion every 128 elements |
 | Pretraining Large Language Models with NVFP4 | NVIDIA, 2025 | [arxiv.org/abs/2509.25149](https://arxiv.org/abs/2509.25149) | 4-bit pretraining matching FP8 at 12B / 10T tokens |
 | Trainium3 architecture (Neuron docs) | AWS, 2025–26 | [awsdocs-neuron.readthedocs-hosted.com/en/late…](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/nki/guides/architecture/trainium3_arch.html) | MXFP8/MXFP4 inputs at the same tensor-engine rate |
-
----
-
-**Next:** [Chapter 26 — Sparsity: The Hardware View](./26_sparsity_hardware_view.md) — We ask the same blunt question of the other great "do less work" lever, and find the hardware answer far less forgiving.
-
-[← Back to Table of Contents](./README.md)

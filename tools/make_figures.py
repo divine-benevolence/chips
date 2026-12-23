@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the guide's static SVG figures (no plotting library needed).
 
-    python3 tools/make_figures.py          # writes assets/images/*.svg
+    python3 tools/make_figures.py          # writes _includes/figs/*.svg
     python3 tools/make_figures.py --check  # exit 1 if a figure is out of date
 
 Figures:
@@ -9,8 +9,7 @@ Figures:
   memory_wall.svg        Chapter 11 — NVIDIA compute vs bandwidth, indexed to V100,
                                       read from assets/data/accelerators.json
 
-The SVGs are drawn for the guide's dark theme (they sit on the figure's dark
-surface) and use the same copper accent as the rest of the site.
+The SVGs are included in the page, so their colours are the theme's CSS variables.
 """
 import json
 import math
@@ -18,12 +17,12 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets" / "images"
+OUT = ROOT / "_includes" / "figs"
 
-FONT = "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
-MONO = "JetBrains Mono, SF Mono, Consolas, monospace"
-TEXT, MUTED, GRID, AXIS = "#e5e5e5", "#a3a3a3", "#2a2a2a", "#525252"
-COPPER, BLUE, AMBER, GREY = "#e8916a", "#60a5fa", "#fbbf24", "#737373"
+FONT = "var(--f-ui)"
+MONO = "var(--f-m)"
+TEXT, MUTED, GRID, AXIS = "var(--ink)", "var(--ink-3)", "var(--rule)", "var(--ink-4)"
+COPPER, BLUE, AMBER, GREY = "var(--c5)", "var(--c1)", "var(--c4)", "var(--ink-3)"
 
 
 def esc(s):
@@ -31,10 +30,10 @@ def esc(s):
 
 
 def svg(w, h, body, title, desc):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
-            f'role="img" aria-labelledby="t d" font-family="{FONT}">\n'
-            f'<title id="t">{esc(title)}</title>\n<desc id="d">{esc(desc)}</desc>\n'
-            f'<rect width="{w}" height="{h}" fill="#141414"/>\n{body}</svg>\n')
+    return (f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
+            f'role="img" style="min-width:0" font-family="{FONT}">\n'
+            f'<title>{esc(title)}. {esc(desc)}</title>\n'
+            f'<rect width="{w}" height="{h}" fill="var(--surface)"/>\n{body}</svg>\n')
 
 
 def text(x, y, s, size=11, fill=MUTED, anchor="start", weight=400, family=FONT):
@@ -115,7 +114,7 @@ def transistor_counts():
     for yr, v, name, kind, lab in CHIPS:
         c = BLUE if kind == "cpu" else COPPER
         x, y = px(yr), py(v)
-        b.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.2" fill="{c}" stroke="#141414" stroke-width="1"/>\n')
+        b.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.2" fill="{c}" stroke="var(--surface)" stroke-width="1"/>\n')
         if lab:
             dx, dy, anchor = LABEL_POS.get(name, (8, -6, "start"))
             b.append(text(x + dx, y + dy, f"{name} · {fmt_count(v)}", 10, TEXT, anchor))
@@ -169,7 +168,7 @@ def memory_wall():
         d = " ".join(f"{'M' if k == 0 else 'L'}{x:.1f},{y:.1f}" for k, (x, y) in enumerate(pts))
         b.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="2.4" stroke-linejoin="round"/>\n')
         for x, y in pts:
-            b.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="{col}" stroke="#141414" stroke-width="1"/>\n')
+            b.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="{col}" stroke="var(--surface)" stroke-width="1"/>\n')
         last_i = max(i for i, v in enumerate(vals) if v)
         lx, ly = px(last_i) + 10, py(vals[last_i]) + 4
         b.append(text(lx, ly, f"{vals[last_i]:.0f}×", 12, col, weight=700, family=MONO))

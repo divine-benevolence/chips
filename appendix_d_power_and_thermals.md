@@ -1,14 +1,12 @@
 ---
-title: "Appendix D — Power, Thermals & Energy"
+title: "Power and heat"
+tease: "a thousand amperes in, a thousand watts out"
+dek: "Everything a chip is given leaves it as heat. That limits its speed more than its transistors do."
+ten: "Rub your hands together quickly. They get warm. Every switch in a chip does a little rubbing each time it flips, and there are billions of them, billions of times a second. A big AI chip gets as hot as a stove plate would, if nobody cooled it. So it is allowed to work only as fast as the heat can be carried away."
+try: "Feel a phone after ten minutes of a game and after ten minutes on the table. Where does the warmth sit?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix D — Power, Thermals & Energy
 
 Power is not a footnote to chip design — it *is* chip design. Every architectural decision in this guide, from transistor sizing to tensor-core precision to HBM placement, is ultimately constrained by watts. This appendix connects the physics of a switching transistor (introduced in [Chapter 1](./01_what_is_a_chip.md)) all the way to the kilowatt-hour cost of training a large language model and the grid-level sustainability challenge that now shapes the AI industry.
-
----
 
 ## Where the Power Goes: Dynamic vs Static
 
@@ -65,8 +63,6 @@ $$P_{\text{total}} = P_{\text{dynamic}} + P_{\text{static}}$$
 </div>
 </div>
 
----
-
 ## TDP vs Actual Power vs Peak
 
 Three numbers you will encounter constantly:
@@ -79,8 +75,6 @@ Three numbers you will encounter constantly:
 | **Idle power** | Leakage + clocks running at minimal frequency | ~50–80 W |
 
 > **TDP is not a hard cap.** It is the value the cooling system is *rated* for. If cooling is insufficient, the chip will **thermally throttle** — reducing $f$ and $V_{dd}$ until power dissipation falls within what can be shed. See [Chapter 13](./13_reliability_and_fault_tolerance.md) on throttling as a reliability mechanism.
-
----
 
 ## Power Delivery: Getting 1,000 Amperes Onto a Die
 
@@ -118,8 +112,6 @@ When 875 A flows through the on-die power grid (metal layers M1–M10 acting as 
 **On-die voltage regulation (ODVR / FIVR)** — placing small voltage regulators directly on the chip die — reduces the last few mm of IR drop. Intel pioneered Fully Integrated Voltage Regulators (FIVR, Haswell, 2013) and the industry is moving toward die-embedded regulators to support fine-grained per-cluster DVFS.
 
 The rack is changing too. At ~130 kW per NVL72 rack, its 48–54 V busbars carry ~2,500 A; NVIDIA's 2027 "Kyber" racks for Rubin Ultra aim at ~600 kW and beyond, and NVIDIA has proposed **800 V DC** distribution from the facility to the rack to cut copper and conversion losses.
-
----
 
 ## DVFS: Dynamic Voltage and Frequency Scaling
 
@@ -166,7 +158,7 @@ print(f"Energy ratio: {e_high/e_save:.2f}x  |  Throughput ratio: {2200/1600:.2f}
 - **Clock gating**: Disable the clock to an idle block (tensor core cluster, cache bank). Zero $\alpha$ → zero dynamic power for that block. Standard in every modern chip; can save 20–40% of chip-level dynamic power during sparse workloads.
 - **Power gating**: Disconnect supply voltage entirely from an idle block. Eliminates leakage too. Slower to wake up (microseconds) but critical for aggressive idle power on mobile. On GPUs, entire streaming multiprocessor (SM) clusters are power-gated when context is evicted.
 
----
+<div class="lab" data-lab="dvfs"></div>
 
 ## Performance per Watt: The True Figure of Merit
 
@@ -189,8 +181,6 @@ $$\eta = \frac{\text{TOPS}}{W} \quad \text{or} \quad \varepsilon = \frac{\text{p
 The BF16 column has improved only ~3× in five years; the low-precision column ~7–9×. Most of the efficiency gain since 2022 came from new number formats, not from the transistors.
 
 **Quantization's role:** On tensor-core hardware, moving from FP16/BF16 to INT8 or FP8 roughly doubles peak throughput at nearly constant TDP, nearly doubling TOPS/W; FP4 doubles it again on chips that support it. This is why inference-optimized chips lean heavily on 8-bit and below — [Chapter 30](./30_datatypes_drive_optimization_choices.md).
-
----
 
 ## Thermals: Heat Flux and Why It Matters
 
@@ -237,8 +227,6 @@ where $\theta_{jc}$ (junction-to-case) is typically **~0.05–0.1 °C/W** for a 
 ### Thermal Throttling
 
 When $T_j$ approaches the maximum, the hardware **throttles**: the firmware gradually reduces boost clocks and voltage to keep temperature in bounds. A training job that observes unexpectedly low GPU utilization in `nvidia-smi` is often cooling-limited, not compute-limited. See [Chapter 13](./13_reliability_and_fault_tolerance.md) for reliability implications.
-
----
 
 ## The Energy Cost of AI
 
@@ -298,7 +286,7 @@ Batch size dominates everything. At batch 1 the GPUs burn near-full power stream
 | 70B (FP16/FP8) | 8× H100 | 1 | ~10–20 J |
 | 70B (FP8) | 8× H100 | large (MLPerf offline: ~24k tokens/s) | ~0.2–0.3 J |
 
-At $0.10/kWh, 0.25 J/token is about **$0.007 of electricity per million tokens**; at batch 1 (15 J/token) it is ~$0.40 per million. API prices of roughly $0.10–$15 per million tokens are therefore almost entirely hardware amortization and margin, not energy, which is why batching and utilization matter more to cost than the power bill.
+At <span class="usd">$</span>0.10/kWh, 0.25 J/token is about **<span class="usd">$</span>0.007 of electricity per million tokens**; at batch 1 (15 J/token) it is ~<span class="usd">$</span>0.40 per million. API prices of roughly <span class="usd">$</span>0.10–<span class="usd">$</span>15 per million tokens are therefore almost entirely hardware amortization and margin, not energy, which is why batching and utilization matter more to cost than the power bill.
 
 ### PUE: Datacenter Efficiency
 
@@ -321,8 +309,6 @@ AI compute has become a **grid-scale energy consumer.** Since 2024:
 - This has driven direct investment in nuclear (Microsoft's deal to restart Three Mile Island Unit 1, Google's Kairos and Amazon's X-energy small-reactor agreements, Meta's Clinton plant deal) and in on-site gas turbines, as well as renewable PPAs.
 
 > **The implication for ML practitioners:** Energy is increasingly the binding economic and physical constraint — not raw FLOPS. This is why performance/watt (not TOPS) is what accelerator vendors now compete on, why efficient architectures (MoE, speculative decoding, quantization) are not academic niceties but economic necessities, and why hardware/software co-design is accelerating.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -378,8 +364,6 @@ for k, v in result.items():
 # (Meta reported 1.72M A100-hours for Llama 2 70B; at A100 speed this estimator gives ~1.87M)
 ```
 
----
-
 ## Key Takeaways
 
 - **Dynamic power** $P = \alpha C V^2 f$ is the master equation: every power-saving technique (DVFS, quantization, clock-gating) is a lever on one of its four terms.
@@ -428,9 +412,3 @@ for k, v in result.items():
 | NVIDIA 800 V HVDC architecture | NVIDIA, 2025 | [developer.nvidia.com/blog/nvidia-800-v-hvdc-a…](https://developer.nvidia.com/blog/nvidia-800-v-hvdc-architecture-will-power-the-next-generation-of-ai-factories/) | Rack power distribution for 1 MW racks |
 | Power Usage Effectiveness | Google Data Centers | [google.com/about/datacenters/efficiency](https://www.google.com/about/datacenters/efficiency/) | Fleet PUE ~1.1 |
 | FIVR — Fully Integrated Voltage Regulators on 4th Generation Intel Core SoCs | Burton et al., APEC 2014 | [doi.org/10.1109/APEC.2014.6803344](https://doi.org/10.1109/APEC.2014.6803344) | On-die voltage regulation |
-
----
-
-**Next:** [Appendix E — Packaging & Advanced Integration](./appendix_e_packaging.md) — We look at how chiplets, 2.5D interposers and 3D stacking let GPUs keep growing even as individual dies hit the reticle limit.
-
-[← Back to Table of Contents](./README.md)

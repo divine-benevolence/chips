@@ -9,12 +9,13 @@
 (function () {
   'use strict';
 
-  var C = {
-    bg: '#0b0b0b', grid: 'rgba(255,255,255,0.07)', grid2: 'rgba(255,255,255,0.14)', text: '#e8e8e8', dim: '#666', mid: '#9a9a9a',
-    acc: '#e8916a', accHi: '#f6c39f', red: '#ef4444', green: '#22c55e', blue: '#60a5fa', purple: '#a78bfa',
-    yellow: '#fbbf24', pink: '#f472b6', cyan: '#22d3ee', orange: '#fb923c', teal: '#2dd4bf'
-  };
-  var VENDOR_COLOR = { NVIDIA: '#76b900', AMD: '#ef4444', Google: '#60a5fa', AWS: '#fbbf24', Intel: '#22d3ee', Cerebras: '#f472b6', Groq: '#e8916a' };
+  // Colours come from the page's theme, so the canvases follow day, night and the rest.
+  var css = null, C = {};
+  function tok(n) { if (!css) css = getComputedStyle(document.documentElement); return css.getPropertyValue(n).trim() || '#888'; }
+  var TOK = { bg: '--surface', grid: '--rule', grid2: '--rule-2', text: '--ink', dim: '--ink-4', mid: '--ink-3', acc: '--c6', accHi: '--ink-2', red: '--c5', green: '--c3', blue: '--c1', purple: '--c6', yellow: '--c4', pink: '--c6', cyan: '--c2', orange: '--c4', teal: '--c2' };
+  Object.keys(TOK).forEach(function (k) { Object.defineProperty(C, k, { enumerable: true, get: function () { return tok(TOK[k]); } }); });
+  function al(c, a) { return 'color-mix(in srgb, ' + c + ' ' + Math.round(100 * a) + '%, transparent)'; }
+  var VENDOR_COLOR = {}; [['NVIDIA', 'green'], ['AMD', 'red'], ['Google', 'blue'], ['AWS', 'yellow'], ['Intel', 'cyan'], ['Cerebras', 'purple'], ['Groq', 'mid']].forEach(function (v) { Object.defineProperty(VENDOR_COLOR, v[0], { enumerable: true, get: function () { return C[v[1]]; } }); });
 
   // ============================================================ pure functions
   // ---------- number formats
@@ -296,7 +297,7 @@
   }
   function slider(parent, label, min, max, step, val, show) {
     var l = el('label', null, label), s = el('input', { type: 'range', min: min, max: max, step: step, value: val });
-    var out = el('span', { style: 'font-family:var(--font-mono);min-width:3.6em;display:inline-block' });
+    var out = el('span', { style: 'font-family:var(--f-m);min-width:3.6em;display:inline-block' });
     var upd = function () { out.textContent = show ? show(+s.value) : s.value; };
     s.addEventListener('input', upd); upd();
     l.appendChild(s); l.appendChild(out); parent.appendChild(l); s._upd = upd; return s;
@@ -314,7 +315,7 @@
   }
   function gib(b) { return (b / 1e9).toFixed(1) + ' GB'; }
   function txt(ctx, s, x, y, color, size, align, font, base) {
-    ctx.fillStyle = color || C.text; ctx.font = (size || 11) + 'px ' + (font || 'JetBrains Mono, monospace');
+    ctx.fillStyle = color || C.text; ctx.font = (size || 11) + 'px ' + (font || 'Source Code Pro, monospace');
     ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'middle'; ctx.fillText(s, x, y);
   }
   function rect(ctx, x, y, w, h, fill, stroke) {
@@ -349,7 +350,7 @@
   // ============================================================ 1. roofline
   function labRoofline(root, data) {
     var chips = data.chips.filter(function (c) { return dtypesOf(c).length && c.kind !== 'Wafer' && c.mem_tbps < 100; });
-    var body = frame(root, 'Lab · Roofline — is this operation compute-bound or memory-bound on this chip?');
+    var body = frame(root, 'Roofline — is this operation compute-bound or memory-bound on this chip?');
     var c = canvas(560, 340); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p);
     var chipS = select(ct, 'chip', chips.map(function (x) { return [x.id, x.name]; }), 'h100');
@@ -382,15 +383,15 @@
         return ridge;
       }
       var cmp = cmpS.value ? chip(cmpS.value) : null;
-      if (cmp && cmp.id !== ch.id) { var cd = cmp[DT_FIELD[dt]] ? dt : dtypesOf(cmp)[0]; roof(cmp, cd, 'rgba(160,160,160,0.55)', 1.5, cmp.name + ' ' + DT_NAME[cd]); }
+      if (cmp && cmp.id !== ch.id) { var cd = cmp[DT_FIELD[dt]] ? dt : dtypesOf(cmp)[0]; roof(cmp, cd, al(C.mid, 0.55), 1.5, cmp.name + ' ' + DT_NAME[cd]); }
       var ridge = roof(ch, dt, C.acc, 2.5, ch.name + ' ' + DT_NAME[dt]);
-      line(ctx, ax.x(ridge), ax.y(peak), ax.x(ridge), box.y + box.h, 'rgba(232,145,106,0.45)', 1, [3, 3]);
+      line(ctx, ax.x(ridge), ax.y(peak), ax.x(ridge), box.y + box.h, al(C.acc, 0.45), 1, [3, 3]);
       txt(ctx, 'ridge ' + fmt(ridge, 0), ax.x(ridge) + 4, box.y + box.h - 10, C.accHi, 9.5);
       var w = wlS.value, pv = Math.pow(2, +parS.value), I = intensity(w, pv, bytes), att = attainable(peak, bw, I);
       var xI = Math.max(0.1, Math.min(10000, I));
-      dot(ctx, ax.x(xI), ax.y(att), 6, I < ridge ? C.red : C.green, '#000');
+      dot(ctx, ax.x(xI), ax.y(att), 6, I < ridge ? C.red : C.green, C.bg);
       var nm = w === 'decode' ? 'decode B=' + pv : w === 'gemm' ? 'GEMM n=' + pv : w === 'attn' ? 'attn g=' + pv : 'add';
-      txt(ctx, nm, ax.x(xI) + 9, ax.y(att) + 1, I < ridge ? '#fca5a5' : '#86efac', 10.5);
+      txt(ctx, nm, ax.x(xI) + 9, ax.y(att) + 1, I < ridge ? C.red : C.green, 10.5);
       var bound = I < ridge ? 'MEMORY-bound' : 'COMPUTE-bound';
       out.textContent = ch.name + '  (' + ch.mem_type + ', ' + ch.mem_gb + ' GB)' +
         '\npeak ' + DT_NAME[dt] + '        ' + si(peak * 1e12, 'FLOP/s') +
@@ -408,7 +409,7 @@
 
   // ============================================================ 2. bits
   function labBits(root) {
-    var body = frame(root, 'Lab · Bit explorer — what a number becomes in each format');
+    var body = frame(root, 'Bit explorer — what a number becomes in each format');
     var p = el('div', { 'class': 'lab-panel', style: 'flex-basis:100%' }); body.appendChild(p);
     var ct = controls(p);
     var fS = select(ct, 'format', Object.keys(FORMATS).map(function (k) { return [k, FORMATS[k].name]; }), 'bf16');
@@ -417,7 +418,7 @@
     var ct2 = controls(p);
     ['0.1', '1/3', '65504', '448', '1e-8', '100000', '-2.5'].forEach(function (v) { var b = button(ct2, v); b.onclick = function () { inp.value = v; encode(); }; });
     var bitsDiv = el('div', { 'class': 'bits' }); p.appendChild(bitsDiv);
-    var leg = el('div', { 'class': 'lab-legend' }, '<span><i style="background:#ef4444"></i>sign</span><span><i style="background:#f97316"></i>exponent</span><span><i style="background:#06b6d4"></i>mantissa</span><span><i style="background:#a855f7"></i>integer</span>');
+    var leg = el('div', { 'class': 'lab-legend' }, '<span><i style="background:var(--c5)"></i>sign</span><span><i style="background:var(--c4)"></i>exponent</span><span><i style="background:var(--c1)"></i>mantissa</span><span><i style="background:var(--c6)"></i>integer</span>');
     p.appendChild(leg);
     var out = readout(p);
     hint(p, 'Type a value (fractions like 1/3 work) or click any bit to flip it. FP8 E4M3, FP6 and FP4 have no infinity: out-of-range values saturate to ±max (the OCP conversion default used by most kernels). INT formats store round(x / scale).');
@@ -469,7 +470,7 @@
   // ============================================================ 3. will it fit
   function labFit(root, data) {
     var gpus = data.chips.filter(function (c) { return c.mem_gb >= 16 && c.mem_tbps < 100; });
-    var body = frame(root, 'Lab · Will it fit? — memory per GPU for serving or training a model');
+    var body = frame(root, 'Will it fit? — memory per GPU for serving or training a model');
     var c = canvas(560, 230); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p);
     var mS = select(ct, 'model', Object.keys(MODELS).map(function (k) { return [k, MODELS[k].name]; }), 'llama3-70b');
@@ -494,11 +495,11 @@
     function draw() {
       clear(ctx, c);
       var g = gpu(), cap = g.mem_gb * 1e9, N = Math.pow(2, +nS.value), r = plan(N), parts = [
-        ['weights', r.weights, C.acc], ['KV cache', r.kv, C.purple], ['gradients', r.grads, C.blue], ['optimizer', r.optim, C.cyan], ['activations', r.act, C.yellow], ['runtime', r.overhead, '#777']];
+        ['weights', r.weights, C.acc], ['KV cache', r.kv, C.purple], ['gradients', r.grads, C.blue], ['optimizer', r.optim, C.cyan], ['activations', r.act, C.yellow], ['runtime', r.overhead, C.mid]];
       var scaleMax = Math.max(cap, r.total) * 1.08, x0 = 20, W = 520, y = 46, H = 46;
       txt(ctx, 'per-GPU memory, ' + N + ' × ' + g.name, x0, 18, C.mid, 11);
       var x = x0;
-      parts.forEach(function (pt) { var w = W * pt[1] / scaleMax; if (w > 0.5) { rect(ctx, x, y, w, H, pt[2]); if (w > 46) txt(ctx, pt[0], x + 4, y + H / 2, '#111', 10); x += w; } });
+      parts.forEach(function (pt) { var w = W * pt[1] / scaleMax; if (w > 0.5) { rect(ctx, x, y, w, H, pt[2]); if (w > 46) txt(ctx, pt[0], x + 4, y + H / 2, C.bg, 10); x += w; } });
       var capX = x0 + W * cap / scaleMax; line(ctx, capX, y - 12, capX, y + H + 12, r.total <= cap ? C.green : C.red, 2);
       txt(ctx, g.mem_gb + ' GB', capX, y - 18, r.total <= cap ? C.green : C.red, 10, 'center');
       var ly = 128; parts.forEach(function (pt, i) { var lx = x0 + (i % 3) * 175, yy = ly + Math.floor(i / 3) * 18; rect(ctx, lx, yy - 5, 10, 10, pt[2]); txt(ctx, pt[0] + '  ' + gib(pt[1]), lx + 16, yy, C.text, 10.5); });
@@ -518,7 +519,7 @@
 
   // ============================================================ 4. systolic array
   function labSystolic(root) {
-    var body = frame(root, 'Lab · Systolic array — a 4×4 output-stationary matrix multiply, cycle by cycle');
+    var body = frame(root, 'Systolic array — a 4×4 output-stationary matrix multiply, cycle by cycle');
     var N = 4, c = canvas(560, 390); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p), stepB = button(ct, 'Step'), playB = button(ct, 'Play'), resetB = button(ct, 'Reset'), newB = button(ct, 'New matrices');
     var out = readout(p);
@@ -538,18 +539,18 @@
       // A queue (left), skewed
       for (var i = 0; i < N; i++) for (var k = 0; k < N; k++) {
         var slot = (i + k) - t - 1;           // cycles until a[i][k] enters column 0
-        if (slot >= 0 && slot < 7) { var X = gx - 24 - slot * 24; rect(ctx, X - 10, gy + i * cell + cell / 2 - 10, 20, 20, 'rgba(96,165,250,0.18)', C.blue); txt(ctx, String(A[i][k]), X, gy + i * cell + cell / 2, C.blue, 10, 'center'); }
+        if (slot >= 0 && slot < 7) { var X = gx - 24 - slot * 24; rect(ctx, X - 10, gy + i * cell + cell / 2 - 10, 20, 20, al(C.blue, 0.18), C.blue); txt(ctx, String(A[i][k]), X, gy + i * cell + cell / 2, C.blue, 10, 'center'); }
       }
       for (var j = 0; j < N; j++) for (k = 0; k < N; k++) {
         slot = (j + k) - t - 1;
-        if (slot >= 0 && slot < 7) { var Y = gy - 24 - slot * 21; rect(ctx, gx + j * cell + cell / 2 - 10, Y - 10, 20, 20, 'rgba(167,139,250,0.18)', C.purple); txt(ctx, String(B[k][j]), gx + j * cell + cell / 2, Y, C.purple, 10, 'center'); }
+        if (slot >= 0 && slot < 7) { var Y = gy - 24 - slot * 21; rect(ctx, gx + j * cell + cell / 2 - 10, Y - 10, 20, 20, al(C.purple, 0.18), C.purple); txt(ctx, String(B[k][j]), gx + j * cell + cell / 2, Y, C.purple, 10, 'center'); }
       }
       txt(ctx, 'A rows →', 20, gy + N * cell + 14, C.blue, 10); txt(ctx, 'B columns ↓', gx + N * cell + 10, 30, C.purple, 10);
       for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
         var kk = t >= 0 ? systolicK(t, i, j, N) : -1, x = gx + j * cell, y = gy + i * cell, on = kk >= 0;
         if (on) active++;
-        rect(ctx, x + 2, y + 2, cell - 4, cell - 4, on ? 'rgba(232,145,106,0.25)' : '#161616', on ? C.acc : '#333');
-        txt(ctx, String(Cm[i][j]), x + cell / 2, y + cell / 2 + 6, on ? '#fff' : C.mid, 13, 'center');
+        rect(ctx, x + 2, y + 2, cell - 4, cell - 4, on ? al(C.acc, 0.25) : C.bg, on ? C.acc : C.grid2);
+        txt(ctx, String(Cm[i][j]), x + cell / 2, y + cell / 2 + 6, on ? C.text : C.mid, 13, 'center');
         if (on) txt(ctx, A[i][kk] + '×' + B[kk][j], x + cell / 2, y + 13, C.accHi, 9.5, 'center');
       }
       for (var tt = 0; tt <= t; tt++) for (i = 0; i < N; i++) for (j = 0; j < N; j++) if (systolicK(tt, i, j, N) >= 0) macs++;
@@ -571,22 +572,22 @@
 
   // ============================================================ 5. wafer yield
   function labWafer(root) {
-    var body = frame(root, 'Lab · Wafer yield — why big dies are expensive and chiplets exist');
+    var body = frame(root, 'Wafer yield — why big dies are expensive and chiplets exist');
     var c = canvas(360, 360); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p);
     var aS = slider(ct, 'die mm²', 10, 850, 2, 814), dS = slider(ct, 'defects/cm²', 0.01, 0.5, 0.01, 0.10, function (v) { return v.toFixed(2); });
     var ct2 = controls(p), costS = slider(ct2, 'wafer $', 5000, 40000, 500, 20000, function (v) { return '$' + (v / 1000).toFixed(1) + 'k'; });
     var reB = button(ct2, 'Re-roll defects');
     var out = readout(p);
-    p.appendChild(el('div', { 'class': 'wafer-legend' }, '<span style="--k:#22c55e">good die</span><span style="--k:#ef4444">killed by a defect</span><span style="--k:#555">partial die at the edge</span><span style="--k:#fbbf24">defect</span>'));
+    p.appendChild(el('div', { 'class': 'wafer-legend' }, '<span style="--k:var(--c3)">good die</span><span style="--k:var(--c5)">killed by a defect</span><span style="--k:var(--ink-4)">partial die at the edge</span><span style="--k:var(--c4)">defect</span>'));
     hint(p, '300 mm wafer, 3 mm edge exclusion, square dies. Defects land at random (Poisson); a die with any defect is scrapped. Compare one 814 mm² die with four ~200 mm² chiplets at the same defect density.');
     var seed = 1;
     function draw() {
       clear(ctx, c);
       var area = +aS.value, side = Math.sqrt(area), D0 = +dS.value, cost = +costS.value, waferMM = 300, edge = 3;
       var gd = grossDies(waferMM, edge, side, side), R = gd.R, cx = 180, cy = 180, k = 168 / (waferMM / 2);
-      ctx.beginPath(); ctx.arc(cx, cy, 150 * k, 0, Math.PI * 2); ctx.fillStyle = '#1a1f2b'; ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy, 150 * k, 0, Math.PI * 2); ctx.strokeStyle = '#3a4560'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 150 * k, 0, Math.PI * 2); ctx.fillStyle = C.bg; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 150 * k, 0, Math.PI * 2); ctx.strokeStyle = C.mid; ctx.lineWidth = 1.5; ctx.stroke();
       // notch
       ctx.beginPath(); ctx.arc(cx, cy + 150 * k, 4, 0, Math.PI * 2); ctx.fillStyle = C.bg; ctx.fill();
       var rand = rng(seed * 9973 + Math.round(area)), nDef = 0, lambda = D0 * Math.PI * 150 * 150 / 100, defects = [];
@@ -598,10 +599,10 @@
       for (var x = x0; x + side <= R + 1e-9; x += side) for (var y = y0; y + side <= R + 1e-9; y += side) {
         var fx = Math.max(Math.abs(x), Math.abs(x + side)), fy = Math.max(Math.abs(y), Math.abs(y + side)), inside = fx * fx + fy * fy <= R * R;
         var hit = false; if (inside) for (var d = 0; d < defects.length; d++) if (defects[d][0] >= x && defects[d][0] < x + side && defects[d][1] >= y && defects[d][1] < y + side) { hit = true; break; }
-        var col = !inside ? '#3a3a3a' : hit ? '#ef4444' : '#22c55e';
+        var col = !inside ? C.grid2 : hit ? C.red : C.green;
         if (inside) { total++; if (!hit) good++; }
         var X = cx + x * k, Y = cy + y * k, S = side * k;
-        if (Math.sqrt(Math.max(Math.abs(x), Math.abs(x + side)) * Math.max(Math.abs(x), Math.abs(x + side)) + 0) < 160) rect(ctx, X + 0.5, Y + 0.5, Math.max(1, S - 1), Math.max(1, S - 1), inside ? (hit ? 'rgba(239,68,68,0.75)' : 'rgba(34,197,94,0.55)') : 'rgba(80,80,80,0.35)');
+        if (Math.sqrt(Math.max(Math.abs(x), Math.abs(x + side)) * Math.max(Math.abs(x), Math.abs(x + side)) + 0) < 160) rect(ctx, X + 0.5, Y + 0.5, Math.max(1, S - 1), Math.max(1, S - 1), inside ? (hit ? al(C.red, 0.75) : al(C.green, 0.55)) : al(C.dim, 0.35));
       }
       defects.forEach(function (q) { dot(ctx, cx + q[0] * k, cy + q[1] * k, 1.6, C.yellow); });
       var y = yieldModels(area / 100, D0), f = diesPerWaferFormula(waferMM, area);
@@ -619,7 +620,7 @@
 
   // ============================================================ 6. sparsity
   function labSparsity(root) {
-    var body = frame(root, 'Lab · 2:4 structured sparsity — what the Sparse Tensor Core actually stores');
+    var body = frame(root, '2:4 structured sparsity — what the Sparse Tensor Core actually stores');
     var rows = 8, cols = 16, c = canvas(560, 300); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p);
     var pS = select(ct, 'pattern', [['2:4', '2:4 (NVIDIA Ampere→)'], ['4:8', '4:8'], ['1:4', '1:4'], ['u50', 'unstructured 50 %']], '2:4');
@@ -636,9 +637,9 @@
       txt(ctx, 'dense W  (' + rows + '×' + cols + ')', x0, 12, C.mid, 10);
       for (var r = 0; r < rows; r++) for (var j = 0; j < cols; j++) {
         var v = W[r * cols + j], a = Math.abs(v) / maxA, k = keep[r * cols + j];
-        var col = v >= 0 ? 'rgba(232,145,106,' + (k ? 0.25 + 0.75 * a : 0.07) + ')' : 'rgba(96,165,250,' + (k ? 0.25 + 0.75 * a : 0.07) + ')';
-        rect(ctx, x0 + j * cw, y0 + r * chh, cw - 2, chh - 2, col, k ? null : '#262626');
-        if (pat !== 'u50' && j % m === 0) line(ctx, x0 + j * cw - 1, y0 + r * chh, x0 + j * cw - 1, y0 + r * chh + chh - 2, '#555');
+        var col = v >= 0 ? al(C.acc, (k ? 0.25 + 0.75 * a : 0.07)) : al(C.blue, (k ? 0.25 + 0.75 * a : 0.07));
+        rect(ctx, x0 + j * cw, y0 + r * chh, cw - 2, chh - 2, col, k ? null : C.grid2);
+        if (pat !== 'u50' && j % m === 0) line(ctx, x0 + j * cw - 1, y0 + r * chh, x0 + j * cw - 1, y0 + r * chh + chh - 2, C.dim);
       }
       var y1 = y0 + rows * chh + 22;
       if (pat !== 'u50') {
@@ -647,8 +648,8 @@
           var col2 = 0;
           for (j = 0; j < cols; j++) if (keep[r * cols + j]) {
             v = W[r * cols + j];
-            rect(ctx, x0 + col2 * cw, y1 + r * chh, cw - 2, chh - 2, v >= 0 ? 'rgba(232,145,106,0.55)' : 'rgba(96,165,250,0.55)');
-            txt(ctx, String(j % m), x0 + col2 * cw + (cw - 2) / 2, y1 + r * chh + 6.5, '#111', 9, 'center');
+            rect(ctx, x0 + col2 * cw, y1 + r * chh, cw - 2, chh - 2, v >= 0 ? al(C.acc, 0.55) : al(C.blue, 0.55));
+            txt(ctx, String(j % m), x0 + col2 * cw + (cw - 2) / 2, y1 + r * chh + 6.5, C.bg, 9, 'center');
             col2++;
           }
         }
@@ -667,7 +668,7 @@
 
   // ============================================================ 7. quantization
   function labQuant(root) {
-    var body = frame(root, 'Lab · Quantization error — bits, scale granularity and outliers');
+    var body = frame(root, 'Quantization error — bits, scale granularity and outliers');
     var rows = 64, cols = 256, c = canvas(560, 290); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p);
     var schS = select(ct, 'scheme', [['int', 'INT (uniform)'], ['mxfp4', 'MXFP4 (E2M1, g=32, 2^k scale)'], ['nvfp4', 'NVFP4 (E2M1, g=16, FP8 scale)']], 'int');
@@ -693,9 +694,9 @@
       for (i = 0; i < X.length; i++) { var b = Math.floor((X[i] + lim) / (2 * lim) * 60); if (b >= 0 && b < 60) bins[b]++; }
       var bm = Math.max.apply(null, bins);
       txt(ctx, 'value histogram (|x| ≤ ' + fmt(lim, 1) + ') and reconstructed levels', hx, 10, C.mid, 10);
-      bins.forEach(function (v, k) { rect(ctx, hx + k * hw / 60, hy + hh - hh * v / bm, hw / 60 - 1, hh * v / bm, '#3a3a3a'); });
+      bins.forEach(function (v, k) { rect(ctx, hx + k * hw / 60, hy + hh - hh * v / bm, hw / 60 - 1, hh * v / bm, C.grid2); });
       var levels = {}; for (i = 0; i < cols; i++) levels[cur.out[i].toFixed(4)] = cur.out[i];
-      Object.keys(levels).forEach(function (k) { var v = levels[k]; if (Math.abs(v) <= lim) { var X0 = hx + (v + lim) / (2 * lim) * hw; line(ctx, X0, hy, X0, hy + hh, 'rgba(232,145,106,0.55)'); } });
+      Object.keys(levels).forEach(function (k) { var v = levels[k]; if (Math.abs(v) <= lim) { var X0 = hx + (v + lim) / (2 * lim) * hw; line(ctx, X0, hy, X0, hy + hh, al(C.acc, 0.55)); } });
       txt(ctx, '−' + fmt(lim, 1), hx, hy + hh + 10, C.mid, 9.5); txt(ctx, '+' + fmt(lim, 1), hx + hw, hy + hh + 10, C.mid, 9.5, 'right');
       txt(ctx, 'levels used by row 0', hx, hy + hh + 26, C.accHi, 9.5);
       // SQNR bars by granularity
@@ -705,7 +706,7 @@
       txt(ctx, 'SQNR (dB) by scale granularity', bx, 10, C.mid, 10);
       res.forEach(function (r, k) {
         var y = 30 + k * 46, w = bw * Math.max(0, r.sqnr) / top, sel = isInt ? opts[k][0] === gS.value : (opts[k][0] === 'mx') === (schS.value === 'mxfp4');
-        rect(ctx, bx, y, w, 22, sel ? C.acc : '#555'); txt(ctx, opts[k][1], bx, y + 32, C.mid, 9.5);
+        rect(ctx, bx, y, w, 22, sel ? C.acc : C.dim); txt(ctx, opts[k][1], bx, y + 32, C.mid, 9.5);
         txt(ctx, fmt(r.sqnr, 1) + ' dB · ' + fmt(r.bitsPer, 2) + ' b/w', bx + w + 4, y + 11, sel ? C.accHi : C.text, 9.5);
       });
       out.textContent = 'scheme             ' + (isInt ? 'INT' + bS.value + (asym.checked ? ' asym' : ' sym') + ', scale per ' + (gS.value === 'tensor' ? 'tensor' : gS.value === 'channel' ? 'row' : 'group of ' + gS.value) : schS.value.toUpperCase()) +
@@ -722,7 +723,7 @@
 
   // ============================================================ 9. cache
   function labCache(root) {
-    var body = frame(root, 'Lab · Cache simulator — lines, sets, ways and the three kinds of miss');
+    var body = frame(root, 'Cache simulator — lines, sets, ways and the three kinds of miss');
     var c = canvas(560, 300); body.appendChild(c); var ctx = c.getContext('2d');
     var p = panel(body), ct = controls(p);
     var patS = select(ct, 'access pattern', [['seq', 'walk an array, twice'], ['col', 'walk matrix columns'], ['rand', 'random reads']], 'seq');
@@ -746,7 +747,7 @@
       if (r.ways > 64) { txt(ctx, 'fully associative: one set of ' + r.ways + ' ways', gx, gy + 20, C.text, 11); }
       else for (var s = 0; s < shown; s++) for (var w = 0; w < r.ways; w++) {
         var row = r.state[s], filled = w < row.length, age = filled ? (w + 1) / row.length : 0;
-        rect(ctx, gx + w * cw, gy + s * rh, cw - 1, Math.max(1, rh - 1), filled ? 'rgba(232,145,106,' + (0.15 + 0.85 * age) + ')' : '#1c1c1c');
+        rect(ctx, gx + w * cw, gy + s * rh, cw - 1, Math.max(1, rh - 1), filled ? al(C.acc, (0.15 + 0.85 * age)) : C.grid);
       }
       // timeline
       var ty = 236, n = Math.min(addrs.length, 640), per = 80, cs = 6.6;
@@ -800,18 +801,18 @@
       // iso-ridge lines
       [100, 300, 1000, 3000].forEach(function (rI) {
         var x1 = Math.max(xr[0], yr[0] / rI), x2 = Math.min(xr[1], yr[1] / rI);
-        if (x2 > x1) { line(ctx, ax.x(x1), ax.y(x1 * rI), ax.x(x2), ax.y(x2 * rI), 'rgba(232,145,106,0.22)', 1, [4, 4]); txt(ctx, 'ridge ' + rI, ax.x(x2) - 2, ax.y(x2 * rI) + 10, 'rgba(232,145,106,0.6)', 9, 'right'); }
+        if (x2 > x1) { line(ctx, ax.x(x1), ax.y(x1 * rI), ax.x(x2), ax.y(x2 * rI), al(C.acc, 0.22), 1, [4, 4]); txt(ctx, 'ridge ' + rI, ax.x(x2) - 2, ax.y(x2 * rI) + 10, al(C.acc, 0.6), 9, 'right'); }
       });
       pts = [];
       data.chips.forEach(function (x) {
         var y = yval(x); if (!visible(x) || !y) return;
-        var X = ax.x(Math.max(xr[0], Math.min(xr[1], x.mem_tbps))), Y = ax.y(y), col = VENDOR_COLOR[x.vendor] || '#999';
-        dot(ctx, X, Y, x.status === 'shipping' ? 5.5 : 5, x.status === 'shipping' ? col : null, x.status === 'shipping' ? '#000' : col);
+        var X = ax.x(Math.max(xr[0], Math.min(xr[1], x.mem_tbps))), Y = ax.y(y), col = VENDOR_COLOR[x.vendor] || C.mid;
+        dot(ctx, X, Y, x.status === 'shipping' ? 5.5 : 5, x.status === 'shipping' ? col : null, x.status === 'shipping' ? C.bg : col);
         pts.push({ X: X, Y: Y, chip: x });
       });
       // labels: right of the dot, else left, else above/below; skip if every slot collides (hover still works)
       var placed = [];
-      ctx.font = '9.5px JetBrains Mono, monospace';
+      ctx.font = '9.5px Source Code Pro, monospace';
       pts.slice().sort(function (a, b) { return b.chip.year - a.chip.year; }).forEach(function (pt) {
         var label = pt.chip.name.replace(/ \(.*\)/, '').replace('Instinct ', '').replace('GeForce ', ''), w = ctx.measureText(label).width, h = 11;
         var cands = [[pt.X + 8, pt.Y - h / 2], [pt.X - 8 - w, pt.Y - h / 2], [pt.X - w / 2, pt.Y - 8 - h], [pt.X - w / 2, pt.Y + 8]];
@@ -819,7 +820,7 @@
           var r = { x: cands[i][0], y: cands[i][1], w: w, h: h }, hit = r.x < box.x || r.x + r.w > box.x + box.w;
           for (var j = 0; j < placed.length && !hit; j++) { var q = placed[j]; hit = r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h; }
           for (j = 0; j < pts.length && !hit; j++) { var d = pts[j]; hit = d !== pt && d.X > r.x - 4 && d.X < r.x + r.w + 4 && d.Y > r.y - 4 && d.Y < r.y + r.h + 4; }
-          if (!hit) { placed.push(r); txt(ctx, label, r.x, r.y + h / 2, 'rgba(232,232,232,0.85)', 9.5); return; }
+          if (!hit) { placed.push(r); txt(ctx, label, r.x, r.y + h / 2, al(C.text, 0.85), 9.5); return; }
         }
       });
       txt(ctx, '● shipping   ○ ramping / announced   — dashed: constant ridge point (FLOP/B)', box.x, box.y + box.h + 40, C.mid, 9.5);
@@ -860,7 +861,7 @@
   var dataPromise = null;
   function getData() {
     if (!dataPromise) {
-      var base = (window.CHIPS_BASEURL || '').replace(/\/$/, '');
+      var base = ((window.KIT || {}).base || '').replace(/\/$/, '');
       dataPromise = fetch(base + '/assets/data/accelerators.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     }
     return dataPromise;
@@ -878,5 +879,7 @@
       } catch (err) { root.innerHTML = '<div class="lab-noscript">This lab failed to start: ' + err.message + '</div>'; }
     });
   }
+  // a change of theme redraws every canvas through its own controls
+  new MutationObserver(function () { css = null; Array.prototype.forEach.call(document.querySelectorAll('.lab[data-lab]'), function (r) { var x = r.querySelector('.lab-controls input, .lab-controls select, .atlas-controls input, .atlas-controls select'); if (x && LABS[r.getAttribute('data-lab')]) { x.dispatchEvent(new Event('input')); x.dispatchEvent(new Event('change')); } }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

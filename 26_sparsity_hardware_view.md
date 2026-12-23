@@ -1,18 +1,16 @@
 ---
-title: "Chapter 26 — Sparsity: The Hardware View"
+title: "Sparsity"
+tease: "skipping zeros is harder than it sounds"
+dek: "Most weights can be zero, and most chips calculate with the zeros anyway. Only a regular pattern can really be skipped."
+ten: "Imagine a crossword with a few letters missing here and there. You still have to look at every square to know where they are. But if every second row is empty, you can just skip those rows. A chip feels the same about zeros. Scattered ones do not help. Tidy ones do."
+try: "Cross out half the words in a paragraph at random, then read the rest aloud. Then cross out every second line. Which is quicker to read?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 26 — Sparsity: The Hardware View
 
 Sparsity is the most seductive optimization in machine learning and the most disappointing in practice. The pitch is irresistible: a trained network has tons of near-zero weights, so prune them, skip the multiply-by-zero, and you get free speed and free memory. The reality, from the hardware's point of view, is that **a GPU does not want to skip work — it wants to do dense, regular work at full tilt.** Multiplying by zero is *cheaper to do than to avoid*, because avoiding it means irregular memory access, idle lanes, and bookkeeping the hardware was never built for. The result is that 90% of your weights can be zero and your matmul runs at *exactly the same speed* as if they were all nonzero.
 
 This chapter explains *why* sparsity is hard for silicon, and *to what extent* the various forms actually pay off. We'll see that the only sparsity that reliably wins on GPUs is **structured** sparsity — patterns regular enough that the hardware can exploit them with cheap, fixed decoders. The flagship example is NVIDIA's **2:4 fine-grained structured sparsity**, which gives up to 2× matmul throughput and explains the riddle from the README: *why 2:4 and not 3:7?* The answer is pure hardware. We build on the memory wall ([Chapter 11](./11_memory_wall_and_bandwidth.md)), the GPU's SIMT execution model ([Chapter 15](./15_gpus.md)), and systolic arrays ([Chapter 16](./16_tpus_and_systolic_arrays.md)) — and we'll compare sparsity head-to-head with quantization ([Chapter 25](./25_quantization_hardware_view.md)) as optimization levers.
 
 > **The one-sentence version:** Hardware loves dense, regular tiles, so *unstructured* sparsity usually buys nothing on a GPU until extreme densities, while *structured* sparsity (2:4, block, channel pruning) trades flexibility for a fixed pattern the silicon can actually skip — turning "fewer nonzeros" into real, but bounded, speedups.
-
----
 
 ## The Promise vs the Reality
 
@@ -65,8 +63,6 @@ So what does unstructured pruning actually do on a GPU?
 The crossover where a sparse kernel beats a dense one on a GPU is typically **>95–99% sparsity** — far beyond what you can prune a neural network to without destroying accuracy (DNNs tolerate maybe 50–90% unstructured sparsity with retraining). In the useful range, **unstructured sparsity gives no GPU speedup.** It can still save *memory* if you store the weights compressed (values + indices), but even there the index overhead eats into the saving, and you must decompress to dense to actually compute.
 
 > **The blunt truth:** on a GPU, multiplying by zero costs the same as multiplying by anything else. Unstructured pruning is a *statistics* win (fewer nonzeros on paper) that the hardware refuses to cash unless the pattern is regular or the density is extreme. This is the opposite of quantization, whose memory win is *unconditional*.
-
----
 
 ## Structured Sparsity: The Hardware-Friendly Compromise
 
@@ -164,8 +160,6 @@ The lab prunes a small random weight matrix under four patterns and shows what e
 
 > **The ordering principle:** the coarser and more regular the sparsity, the more reliably the hardware turns it into speed — but the harder it is to impose without hurting accuracy. Channel pruning gives a *dense* small model (always fast); 2:4 gives a fixed micro-pattern (fast on Sparse Tensor Cores); unstructured gives maximum flexibility (and minimum hardware payoff).
 
----
-
 ## To What Extent It Helps — the Honest Story
 
 Time for the same blunt accounting we did for quantization. Sparsity's wins are real but smaller and more conditional than the headline numbers suggest.
@@ -243,8 +237,6 @@ There's a different flavor of sparsity that the hardware loves: **activation spa
 
 > **The pattern across all of these:** sparsity pays off in proportion to how *coarse and predictable* the skipped work is. Skip individual scattered elements → the hardware can't help. Skip a fixed micro-pattern (2:4) → cheap decoder, ~2×. Skip whole experts/channels/layers → run dense work on what remains, full efficiency. **Coarser structure = more reliable hardware payoff.**
 
----
-
 ## Quantization vs Sparsity as Optimization Levers
 
 Having dissected both, here is the head-to-head an optimizer actually needs.
@@ -286,8 +278,6 @@ Having dissected both, here is the head-to-head an optimizer actually needs.
 | Practitioner verdict | **Do it first** | **Do it if you have the HW + training budget** |
 
 The takeaway: **quantization is the default, sparsity is the specialist.** Quantization gives you a near-guaranteed memory win and a frequently-guaranteed speed win with low effort. Sparsity gives you a *conditional* win that depends on having the right hardware (Sparse Tensor Cores), the right structure (2:4/block/channel), and the budget to retrain. When both apply, stack them — but if you only do one, quantize.
-
----
 
 ## Python: Build a 2:4 Mask, Compress It, and Show Why Unstructured Doesn't Help
 
@@ -394,8 +384,6 @@ speedup from unstructured zeros: ~1.00x  (zeros aren't skipped)
 
 We ran an equivalent NumPy version at 2048×2048 on a 4-core cloud CPU: both multiplies took 36–43 ms, and the ratio wandered between 0.90× and 1.18× from run to run. That is timing noise, not a speedup. The result is the chapter in one experiment: **75% of the weights are zero, and the matmul runs at the same speed** — because `A @ B` is a dense kernel that multiplies the zeros anyway. To get a speedup you need either a true sparse kernel (only worth it >95%) or a *structured* pattern with hardware support (2:4 on a Sparse Tensor Core). The theoretical 2× of 2:4 is a matmul-only ceiling; Amdahl's law on the untouched memory-bound ops drags the real number down.
 
----
-
 ## Why This Matters for Model Optimization
 
 Sparsity is where the gap between "FLOPs on paper" and "wall-clock on silicon" is widest. The practitioner who understands the hardware reasons above will reach for the right form of sparsity — and skip the forms that look great in a FLOP count and do nothing on a GPU.
@@ -483,9 +471,3 @@ Step back and the unifying lesson — true for both this chapter and the last �
 | Flash-LLM | Xia et al., 2023 | [arxiv.org/abs/2309.10285](https://arxiv.org/abs/2309.10285) | Load-as-sparse, compute-as-dense decode kernels |
 | Switch Transformers | Fedus et al., 2022 | [arxiv.org/abs/2101.03961](https://arxiv.org/abs/2101.03961) | Mixture-of-Experts as conditional computation |
 | DeepSeek-V3 Technical Report | DeepSeek-AI, 2024 | [arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437) | 671B total / 37B active MoE configuration |
-
----
-
-**Next:** [Chapter 27 — Why GPUs Won AI](./27_why_gpus_won_ai.md) — The thread running through these two chapters, that hardware rewards regular, parallel, dense arithmetic, explains how a graphics chip became the engine of modern machine learning.
-
-[← Back to Table of Contents](./README.md)

@@ -1,10 +1,10 @@
 ---
-title: "Chapter 29 — Memory Hierarchy in Action: KV-Cache, Batching & Activations"
+title: "Serving a language model"
+tease: "weights, notes and batches fight for the same gigabytes"
+dek: "A chat model reads all its weights for every word and keeps notes on every conversation. The memory must hold both."
+ten: "To write one word, the machine has to read its whole library. That is slow, so it answers many people with the same reading. But for every person it also keeps a notebook of what was said, and the notebooks grow. In the end the shelf is full of notebooks, and nobody new can come in."
+try: "Tell a story with four friends, one word each, in turn. Now tell four different stories at once. What do you have to remember?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 29 — Memory Hierarchy in Action: KV-Cache, Batching & Activations
 
 [Chapter 9](./09_memory_types.md) gave you the memory hierarchy — registers, SRAM, HBM, NVMe — as a stack of speed-versus-capacity tradeoffs. [Chapter 11](./11_memory_wall_and_bandwidth.md) gave you the roofline: the single number, arithmetic intensity, that tells you whether a kernel waits on the multipliers or on the wires. This chapter is where those two ideas stop being theory and start being **the spreadsheet you keep open while you size a deployment.** Every "will it fit?", every "how many requests can I batch?", every "why did my throughput collapse at 8k context?" is the memory hierarchy talking to you directly.
 
@@ -13,8 +13,6 @@ We will work through the three places the hierarchy bites hardest in practice: t
 Throughout, our reference hardware is the **NVIDIA H100 SXM**: 80 GB HBM3 at **~3.35 TB/s**, ~989 TFLOP/s dense BF16, ridge point ≈ 295 FLOP/byte (from [Chapter 11](./11_memory_wall_and_bandwidth.md)). Substitute your own GPU's two numbers — capacity (GB) and bandwidth (TB/s) — and every formula here still holds.
 
 > **The one-sentence version:** LLM serving is an exercise in spending a fixed HBM budget — weights, KV-cache, and activations all compete for the same gigabytes and the same terabytes-per-second, and almost every serving decision you make is really a decision about which of those three to shrink.
-
----
 
 ## Recap: Why Decode Is Bandwidth-Bound (and the Token-Rate Ceiling)
 
@@ -57,8 +55,6 @@ That **~48 tok/s** is a ceiling no amount of tensor-core horsepower can lift, be
 > Note the immediate practical consequence: a 70B model in BF16 (**140 GB**) does not even *fit* in one 80 GB GPU, let alone run fast. Quantization here buys two things at once — it makes the model **fit** (capacity) and **stream faster** (bandwidth). This is why local/single-GPU LLM serving lives at INT4/INT8, a thread we pick up quantitatively in [Chapter 25](./25_quantization_hardware_view.md) and turn into a decision rule in [Chapter 30](./30_datatypes_drive_optimization_choices.md).
 
 The ceiling is *optimistic* — it ignores the KV-cache reads, attention, kernel-launch overhead, and the fact that you never hit 100% of peak bandwidth (70–85% is typical). Real throughput is below it. But it tells you the *order of magnitude* before you write a line of serving code.
-
----
 
 ## The KV-Cache: The Memory That Grows With Your Conversation
 
@@ -169,8 +165,6 @@ DeepSeek's **Multi-head Latent Attention (MLA)**, used in DeepSeek-V2 and V3, go
 
 **Prefix caching** attacks *redundancy*: many requests share a long system prompt or few-shot preamble. Compute its KV once, reuse it for every request that shares the prefix. Saves both the prefill FLOPs and the duplicate KV bytes.
 
----
-
 ## Batching: Trading Latency for Throughput by Raising Arithmetic Intensity
 
 ### Why Batching Works
@@ -213,8 +207,6 @@ A single user wants low TPOT and TTFT → small batch. A serving fleet wants max
 Classic "static" batching waits to assemble $B$ requests, runs them lockstep until *all* finish, then starts the next batch — so one long generation stalls a whole batch of short ones, wrecking utilization. **Continuous batching** (a.k.a. in-flight or iteration-level batching) instead schedules at the **granularity of a single decode step**: finished sequences leave the batch and new ones join *every iteration*. Combined with PagedAttention, this keeps the GPU near its target batch size at all times and is why modern servers (vLLM, TensorRT-LLM, TGI) get multiples of the throughput of naive batching.
 
 The constraint on how large the running batch can grow is **HBM capacity**, and the thing that fills it is — once more — the KV-cache. Continuous batching and PagedAttention exist to pack as many concurrent KV-caches as possible into the gigabytes left over after the weights.
-
----
 
 ## Activation Memory in Training: The Hidden Mountain
 
@@ -267,8 +259,6 @@ The classic result (Chen et al., 2016): keeping a checkpoint every $\sqrt{L}$ la
 ### Offloading: Spilling to CPU and NVMe
 
 When even checkpointing is not enough, you can **offload** tensors down the hierarchy from [Chapter 9](./09_memory_types.md): push optimizer states, gradients, or activations to **CPU DRAM** (~50–100 GB/s over PCIe) or even **NVMe** (~3–14 GB/s). This is what ZeRO-Offload / ZeRO-Infinity do ([Chapter 28](./28_multi_gpu_and_distributed_training.md)). It buys capacity at a steep bandwidth cost: moving a tensor to CPU and back over PCIe 5.0 (~64 GB/s) is ~50× slower than HBM, so offloading is a "fit it at all" tool, not a "make it fast" tool. Superchips change the ratio: Grace Hopper and Grace Blackwell connect the GPU to 480 GB of CPU LPDDR5X over NVLink-C2C at 900 GB/s, which makes optimizer and KV-cache offload far less painful than over PCIe. The art is overlapping the transfers with compute so the PCIe latency hides behind the GPU's work.
-
----
 
 ## Prefill vs Decode: Two Workloads, Two Optimizations
 
@@ -325,8 +315,6 @@ A single LLM request has **two phases with opposite roofline character**, and co
 
 **Disaggregated serving** takes the opposite approach: run prefill and decode on *different* GPUs (DistServe, Splitwise, NVIDIA Dynamo), shipping the finished KV cache from the prefill pool to the decode pool over NVLink or RDMA. Each pool is then sized and batched for its own roofline regime. By 2026 the split has reached the hardware roadmap: NVIDIA pairs Vera Rubin racks with Groq-derived LPX racks, whose on-chip SRAM is aimed squarely at the bandwidth-bound decode loop.
 
----
-
 ## Python: Sizing the Memory Hierarchy
 
 The three calculators below are the ones you actually reach for: KV-cache sizing across (model, seq, batch, dtype), the decode token-rate ceiling, and the batch-vs-arithmetic-intensity curve. They have no dependencies beyond the standard library.
@@ -357,16 +345,13 @@ LLAMA3_8B  = Model("Llama-3-8B",  8.03e9, 32, 4096, 32, 8)    # GQA 8 kv-heads
 LLAMA3_70B = Model("Llama-3-70B", 70.6e9, 80, 8192, 64, 8)    # GQA 8 kv-heads
 MISTRAL_7B = Model("Mistral-7B",  7.24e9, 32, 4096, 32, 8)
 
-
 def kv_cache_bytes(m: Model, seq: int, batch: int, bytes_per_elem: int = 2) -> int:
     """KV-cache size = 2 * L * n_kv * d_head * seq * batch * bytes."""
     return 2 * m.n_layers * m.n_kv_heads * m.d_head * seq * batch * bytes_per_elem
 
-
 def weight_bytes(m: Model, bytes_per_weight: float = 2.0) -> float:
     """Model weight footprint in bytes (2=BF16, 1=INT8, 0.5=INT4)."""
     return m.n_params * bytes_per_weight
-
 
 def decode_tokens_per_sec_ceiling(m: Model, bytes_per_weight: float = 2.0,
                                   seq: int = 0, batch: int = 1,
@@ -380,18 +365,15 @@ def decode_tokens_per_sec_ceiling(m: Model, bytes_per_weight: float = 2.0,
     bytes_per_token = wb + kv
     return HBM_BW_BYTES / bytes_per_token * batch  # ×batch: each step emits `batch` tokens
 
-
 def decode_arith_intensity(batch: int) -> float:
     """AI of decode ≈ batch (weights read once, reused across the batch)."""
     return float(batch)
-
 
 def fits(m: Model, seq: int, batch: int,
          bytes_per_weight: float = 2.0, kv_bytes_per_elem: int = 2,
          capacity_gb: float = HBM_CAPACITY_GB) -> bool:
     total = weight_bytes(m, bytes_per_weight) + kv_cache_bytes(m, seq, batch, kv_bytes_per_elem)
     return total <= capacity_gb * 1e9
-
 
 # ---------- 1) KV-cache across context & batch ----------
 print(f"{'='*64}\nKV-cache for {LLAMA3_8B.name} (FP16 KV), weights={weight_bytes(LLAMA3_8B)/1e9:.1f} GB")
@@ -449,8 +431,6 @@ Batch vs arithmetic intensity (ridge ≈ 295 FLOP/byte)
 
 Read the three tables together and the whole chapter is in front of you: KV-cache can exceed the weights (table 1), so it caps your batch; decode speed is set by weight bytes alone at batch=1 (table 2), so precision is your speed knob; and you must batch into the hundreds to escape the memory-bound regime (table 3), which is exactly what the KV-cache capacity in table 1 is fighting you on.
 
----
-
 ## Putting It Together: The HBM Budget Equation
 
 Everything in this chapter reduces to one accounting identity. The GPU's HBM must simultaneously hold:
@@ -493,8 +473,6 @@ Each lever buys back a specific scarce resource — capacity, bandwidth, or comp
 <p>On the 288 GB part above, capacity stops being the limit and the batch is set by bandwidth instead: every decode step must read the weights <em>and</em> every active sequence's KV cache. At what total context does reading the KV cache cost more than reading 39 GB of FP4 weights, and what does that say about which lever matters next?</p>
 </div>
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -533,8 +511,6 @@ The practical workflow this chapter hands you:
 2. **Compute the decode ceiling** (`HBM_BW / model_bytes`). If it is below your latency target, you have a *bandwidth* problem → lower precision or a smaller model. No amount of tuning beats this ceiling.
 3. **Find your batch target on the roofline.** If throughput per GPU is too low, you are under-batching (memory-bound) → enable continuous batching + PagedAttention and raise the batch until either you hit the ridge or KV-cache fills HBM.
 4. **For training, account for activations separately** and reach for checkpointing before offloading before sharding — cheapest resource first.
-
----
 
 ## Key Takeaways
 
@@ -587,9 +563,3 @@ The practical workflow this chapter hands you:
 | Training Deep Nets with Sublinear Memory Cost | Chen et al., 2016 | [arxiv.org/abs/1604.06174](https://arxiv.org/abs/1604.06174) | O(√L) activation checkpointing |
 | Reducing Activation Recomputation in Large Transformer Models | Korthikanti et al., 2022 | [arxiv.org/abs/2205.05198](https://arxiv.org/abs/2205.05198) | Selective recomputation and sequence parallelism |
 | ZeRO-Infinity | Rajbhandari et al., 2021 | [arxiv.org/abs/2104.07857](https://arxiv.org/abs/2104.07857) | Offloading to CPU and NVMe |
-
----
-
-**Next:** [Chapter 30 — How Datatypes Drive Your Daily Optimization Choices](./30_datatypes_drive_optimization_choices.md) — These memory and bandwidth budgets become a single decision framework: given your model, GPU and regime, which datatype to use.
-
-[← Back to Table of Contents](./README.md)

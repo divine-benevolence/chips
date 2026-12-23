@@ -1,18 +1,16 @@
 ---
-title: "Chapter 30 — How Datatypes Drive Your Daily Optimization Choices"
+title: "Choosing a format"
+tease: "which of three things are you short of?"
+dek: "Space, speed of fetching, or speed of calculating. Find out which one you lack before you spend accuracy."
+ten: "If your bicycle is slow, first find out why. Flat tyre? Rusty chain? Steep hill? A new bell will not help. With AI it is the same. Either it does not fit, or it is fed too slowly, or it calculates too slowly. Each has its own cure, and the wrong cure costs something and changes nothing."
+try: "Pick something that annoys you because it takes long, such as getting ready for school. Time each part. Is the slowest one the one you expected?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 30 — How Datatypes Drive Your Daily Optimization Choices
 
 This is the chapter the rest of the guide was building toward. You now know what a transistor is ([Chapter 1](./01_what_is_a_chip.md)), how memory is a hierarchy of speed-vs-capacity tradeoffs ([Chapter 9](./09_memory_types.md)), why bandwidth — not FLOPs — usually bounds you ([Chapter 11](./11_memory_wall_and_bandwidth.md)), what FP8/INT4/NVFP4 actually are ([Chapter 23](./23_number_formats_deep_dive.md)), how a format reshapes the silicon and which generation supports which type ([Chapter 24](./24_datatypes_and_silicon.md)), how much quantization ([Chapter 25](./25_quantization_hardware_view.md)) and sparsity ([Chapter 26](./26_sparsity_hardware_view.md)) really buy, and how KV-cache, batching, and activations spend your memory budget ([Chapter 29](./29_memory_hierarchy_in_action.md)).
 
 Here we tie all of it into a single **decision framework**: when you sit down on Monday morning to make a model fit, run faster, or cost less, *which* precision and *which* technique do you reach for — and why? The thesis is simple and, once you see it, hard to unsee: **every optimization you can perform is buying back exactly one of three scarce hardware resources — memory capacity, memory bandwidth, or compute throughput — and you pay for it in the only currency the model has, accuracy.** Name the resource you are short of, and the right tool is nearly always obvious.
 
 > **The one-sentence version:** Pick the optimization that buys back the resource you are actually short of (capacity, bandwidth, or compute), spend the least accuracy to get it, and never pick a datatype your GPU can't accelerate.
-
----
 
 ## The Unifying Mental Model: Three Resources and One Currency
 
@@ -58,7 +56,7 @@ Now map every technique in this guide to the resource it buys and the price it c
 
 > The two columns that matter most are **"buys back"** and **"accuracy risk."** Optimizations in the bottom group (parallelism, checkpointing, fusion, GQA) are **exact** — they cost zero accuracy and you should reach for them first. The lossy ones (lower precision, quantization, sparsity, distillation) are where you spend the accuracy currency, and they should be applied in proportion to how short you actually are.
 
----
+<div class="lab" data-lab="short"></div>
 
 ## Are You Compute-Bound or Memory-Bound? Start at the Roofline
 
@@ -89,8 +87,6 @@ Before choosing a technique, classify your workload. The roofline ([Chapter 11](
 </div>
 
 This is why the same word "quantization" means different things in the two regimes. **Memory-bound:** INT4 weight-only gives ~4× speedup purely by reading 4× fewer bytes — the matmul stays in FP16 after dequant, and that's fine because the multipliers were idle. **Compute-bound:** you need a format the *tensor cores execute natively* (FP8, INT8, 2:4) so the math itself gets cheaper; merely storing weights smaller does nothing for a compute-bound GEMM.
-
----
 
 ## The Practitioner Decision Tree
 
@@ -168,8 +164,6 @@ Start with the first decision, which family of formats, and then walk the detail
 | **INT4 / NVFP4** | **memory-bound decode**, local/single-GPU, weight-only | ~4× memory & bandwidth; accept calibration (GPTQ/AWQ) and some quality work |
 | **2:4 sparsity** | have **Sparse Tensor Cores** + a retraining budget, compute-bound | ~2× matmul + ~1.8× smaller weights; structure must be retrained in |
 
----
-
 ## Why Each Default Exists — the Reasoning You Should Internalize
 
 The defaults the field has converged on are not arbitrary; each encodes one of the three-resource tradeoffs. Understanding *why* lets you break the default when your situation differs.
@@ -228,8 +222,6 @@ A datatype is only fast if the **silicon has a datapath for it** ([Chapter 24](.
 </div>
 </div>
 
----
-
 ## Honest Tradeoff Table: Speedup vs Accuracy Risk
 
 Numbers below are *typical* on supported hardware for transformer LLMs; your mileage varies with model and task. "Speedup" is the regime where the technique actually helps.
@@ -246,8 +238,6 @@ Numbers below are *typical* on supported hardware for transformer LLMs; your mil
 | Single GPU → FSDP/TP shard | per-GPU capacity | fits N× bigger (adds comm cost) | none (exact) | NVLink/IB, N GPUs |
 
 > Read the **accuracy-risk** column as the price tag. "Negligible/none" techniques (BF16, fusion, checkpointing, sharding, GQA) are nearly free — apply them by default. The lossy ones go on a budget: spend INT8 freely, INT4/FP8 with validation, 2:4 only when you have the retraining budget and the Sparse Tensor Cores to cash it in.
-
----
 
 ## Worked Scenarios: Reasoning End to End
 
@@ -275,8 +265,6 @@ Each scenario walks the decision tree and cites the chapter behind each step. Th
 
 - **Fit check ([Ch 29](./29_memory_hierarchy_in_action.md)):** weights + FP32 master + optimizer moments + **activations** (which dominate at long sequence) exceed HBM.
 - **Order of operations (cheapest accuracy-free lever first):** **gradient checkpointing** (~+33% compute, $O(\sqrt{L})$ activation memory) → **FP8 matmuls** if Hopper+ and compute-bound (2× compute, keep FP32 master) → **FSDP/ZeRO sharding** of params/grads/optimizer across GPUs ([Ch 28](./28_multi_gpu_and_distributed_training.md)) → **CPU/NVMe offload** as the last resort (capacity at steep bandwidth cost). Keep BF16 + FP32 master throughout for stability.
-
----
 
 ## Python: A Tiny Optimization Advisor
 
@@ -439,8 +427,6 @@ Two lines in that output are worth a second look. The H100 serving case recommen
 
 The advisor is deliberately small, but notice it does exactly what an experienced practitioner does: check capacity at several precisions, locate the workload on the roofline, name the binding resource, and recommend the technique that buys *that* resource — never a technique that helps a resource you aren't short of.
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -479,8 +465,6 @@ The advisor is deliberately small, but notice it does exactly what an experience
 </div>
 
 The whole guide collapses to one habit: **identify which of the three resources binds you, then spend the least accuracy to buy it back, using a format your hardware actually accelerates.** Quantization, sparsity, batching, parallelism, checkpointing — they are not a grab-bag of tricks but a set of well-defined purchases against a fixed hardware budget. When you can say "I'm bandwidth-bound at batch=1, so I'll go INT4 weight-only because the dequant is free and my GPU has the path," you are doing exactly what the silicon was begging you to do all along.
-
----
 
 ## Key Takeaways
 
@@ -532,9 +516,3 @@ The whole guide collapses to one habit: **identify which of the three resources 
 | Introducing NVFP4 for Efficient and Accurate Low-Precision Inference | NVIDIA, 2025 | [developer.nvidia.com/blog/introducing-nvfp4-f…](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/) | NVFP4 block scaling and accuracy |
 | OCP Microscaling Formats (MX) v1.0 | Open Compute Project, 2023 | [opencompute.org/documents/ocp-microscaling-fo…](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf) | MXFP8/MXFP6/MXFP4 definitions |
 | Roofline: An Insightful Visual Performance Model | Williams, Waterman & Patterson, 2009 | [doi.org/10.1145/1498765.1498785](https://doi.org/10.1145/1498765.1498785) | Classifying memory- vs compute-bound |
-
----
-
-**Next:** [Chapter 31 — Chip Design Flow](./31_chip_design_flow.md) — We leave the practitioner's seat and follow how the silicon you have been optimizing for is actually designed, from spec to RTL to tape-out.
-
-[← Back to Table of Contents](./README.md)

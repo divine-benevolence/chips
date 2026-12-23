@@ -1,18 +1,16 @@
 ---
-title: "Chapter 20 — FPGAs (Field-Programmable Gate Arrays)"
+title: "FPGAs"
+tease: "a chip you can rewire after you bought it"
+dek: "A field of small tables and switches that becomes any circuit you load. Slower than a made-to-measure chip, ready today."
+ten: "Most chips are like a printed book: what is in it stays in it. An FPGA is like a box of building bricks. You load a plan and it becomes a machine for one job. Tomorrow you load another plan. A machine cut from solid metal would be faster, but you cannot turn it into something else."
+try: "Write a table with four rows: every way two coins can lie, and an answer for each. Change the answers and you have a new machine. That table is the heart of an FPGA."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 20 — FPGAs (Field-Programmable Gate Arrays)
 
 Every chip in this guide so far has been **fixed at manufacture** — the silicon is etched, and its function never changes. The transistors that implement your GPU's tensor cores are always tensor cores. An ASIC is always the ASIC it was designed to be. But there is a class of chip that breaks this rule: after it is manufactured, you can reach in and **completely rewire its internal logic** using a configuration file. That chip is the **FPGA**.
 
 FPGAs occupy a unique position in the hardware landscape. They are slower than ASICs at any given task, more expensive per unit than a GPU, and harder to program than either. And yet they are irreplaceable — in telecom base stations, in trading firms that need sub-microsecond latency, in aerospace hardware that must be updated on the fly, in data centers running Microsoft's Bing search index, and in chip design itself, where every ASIC is emulated on FPGAs before it is committed to silicon. For the ML practitioner, FPGAs matter most in three scenarios: **ultra-low-latency inference**, **custom quantized dataflows** that no GPU/ASIC supports yet, and **hardware emulation** of new accelerator designs before tape-out.
 
 > **The one-sentence version:** An FPGA is a chip full of configurable logic blocks and programmable interconnect wires whose function is determined by a bitstream you load at runtime — making it infinitely (within its resource limits) reconfigurable, at the cost of being slower and less efficient than a purpose-built chip for any particular task.
-
----
 
 ## What Problem Does an FPGA Solve?
 
@@ -31,9 +29,7 @@ The tension FPGAs resolve is between **flexibility** and **efficiency**. Conside
 </div>
 </div>
 
-An FPGA wins when you need **a custom dataflow** that no standard processor implements efficiently AND you need it **without the NRE cost and lead time** of an ASIC (which can be $10–50M+ and 12–24 months; see [Chapter 21](./21_asics.md)). The FPGA is deployed in hours; the bitstream is updated weekly if needed.
-
----
+An FPGA wins when you need **a custom dataflow** that no standard processor implements efficiently AND you need it **without the NRE cost and lead time** of an ASIC (which can be <span class="usd">$</span>10–50M+ and 12–24 months; see [Chapter 21](./21_asics.md)). The FPGA is deployed in hours; the bitstream is updated weekly if needed.
 
 ## FPGA Building Blocks
 
@@ -148,7 +144,7 @@ FPGAs also embed **fixed-function IP** that would be too costly in LUTs:
 
 The HBM2 on a U280 is particularly relevant: 460 GB/s bandwidth at < 10W for the HBM, enabling FPGA inference designs that are **bandwidth-limited** rather than compute-limited — the ideal operating point for transformer decode.
 
----
+<div class="lab" data-lab="lut"></div>
 
 ## SoC-FPGAs and AI Engines
 
@@ -183,8 +179,6 @@ Modern FPGAs blur into **SoC-FPGAs** — chips that combine an FPGA fabric with 
   </div>
 </div>
 </div>
-
----
 
 ## How You Program an FPGA
 
@@ -257,8 +251,6 @@ accum_t dot_product(data_t a[128], data_t w[128]) {
 // At 500 MHz: 128 × 500M × 2 = 128 GOPS from this one function.
 ```
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>An FPGA's LUT costs the same silicon whether it implements an AND gate or a ternary multiply, but it runs at a fifth of an ASIC's clock with ~10× the area per function. For a 1.58-bit (ternary) LLM, at what volume does a custom ASIC overtake an FPGA, and how would you decide before the model architecture settles?</p>
@@ -274,14 +266,12 @@ accum_t dot_product(data_t a[128], data_t w[128]) {
 | INT8 TOPS per chip (dense) | 1–250 (with AMX) | 500–4,500 | ~25–150 | 50–5,000 |
 | Power (peak) | 15–500 W | 300–1,400 W | 25–300 W | 1–1,000 W |
 | Latency determinism | Poor (OS, branch) | Poor (scheduling) | **Excellent** (cycle-exact) | Excellent |
-| NRE cost | $0 | $0 | $0 (tools, engineering time) | $10M–$500M+ |
-| Unit cost | $100–$15K | $2K–$45K | $500–$30K | $0.10–$1K at volume |
+| NRE cost | <span class="usd">$</span>0 | <span class="usd">$</span>0 | <span class="usd">$</span>0 (tools, engineering time) | <span class="usd">$</span>10M–<span class="usd">$</span>500M+ |
+| Unit cost | <span class="usd">$</span>100–<span class="usd">$</span>15K | <span class="usd">$</span>2K–<span class="usd">$</span>45K | <span class="usd">$</span>500–<span class="usd">$</span>30K | <span class="usd">$</span>0.10–<span class="usd">$</span>1K at volume |
 | Development time | Days | Days | Weeks–months | 12–36 months |
 | Ideal batch size | Any | Large (>16) | **1** (low latency) | Any |
 
 The **latency determinism** row is the key FPGA differentiator for ML. A GPU has stochastic scheduling jitter; an FPGA pipeline has **cycle-exact latency** — once the pipeline is filled, every inference takes *exactly* N clock cycles, guaranteed. For algorithmic trading, autonomous vehicle control, or network packet processing (where microsecond jitter causes failures), this is not a nice-to-have but a hard requirement.
-
----
 
 ## AI on FPGAs
 
@@ -323,9 +313,7 @@ out = ternary_matmul(A, W)   # shape: (1, 256)
 
 ### FPGA for ASIC Prototyping and Hardware Emulation
 
-Before committing $20M+ to an ASIC tape-out, chip designers **emulate their RTL on an FPGA farm**. A large SoC might require 10–50 FPGA chips networked together to emulate at 1–10 MHz (much slower than the target 1 GHz ASIC, but fast enough to run software stacks and find bugs). Companies like **Cadence** (Palladium), **Synopsys** (ZeBu), and **Mentor** sell multi-million-dollar FPGA emulation platforms. Every major AI chip (Google TPU, NVIDIA Hopper, Apple M-series) was prototyped on FPGAs before tape-out (see [Chapter 31](./31_chip_design_flow.md) and [Chapter 32](./32_chip_verification_and_validation.md)).
-
----
+Before committing <span class="usd">$</span>20M+ to an ASIC tape-out, chip designers **emulate their RTL on an FPGA farm**. A large SoC might require 10–50 FPGA chips networked together to emulate at 1–10 MHz (much slower than the target 1 GHz ASIC, but fast enough to run software stacks and find bugs). Companies like **Cadence** (Palladium), **Synopsys** (ZeBu), and **Mentor** sell multi-million-dollar FPGA emulation platforms. Every major AI chip (Google TPU, NVIDIA Hopper, Apple M-series) was prototyped on FPGAs before tape-out (see [Chapter 31](./31_chip_design_flow.md) and [Chapter 32](./32_chip_verification_and_validation.md)).
 
 ## The FPGA Ecosystem
 
@@ -338,8 +326,6 @@ Before committing $20M+ to an ASIC tape-out, chip designers **emulate their RTL 
 | Achronix | Speedster7t | HBM-enabled; ML-focused |
 
 AMD and Altera together hold the large majority (roughly 85–90 %) of the FPGA market.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -372,8 +358,6 @@ AMD and Altera together hold the large majority (roughly 85–90 %) of the FPGA 
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -417,9 +401,3 @@ AMD and Altera together hold the large majority (roughly 85–90 %) of the FPGA 
 | Stratix 10 NX FPGA (AI Tensor Blocks) | Intel / Altera | [intel.com/content/www/us/en/products/details/…](https://www.intel.com/content/www/us/en/products/details/fpga/stratix/10/nx.html) | AI Tensor Block INT8 throughput |
 | A Configurable Cloud-Scale DNN Processor for Real-Time AI (Brainwave) | J. Fowers et al., ISCA 2018 | [doi.org/10.1109/ISCA.2018.00012](https://doi.org/10.1109/ISCA.2018.00012) | FPGA soft NPU serving at batch 1 |
 | hls4ml: fast ML inference on FPGAs | FastML / CERN | [fastmachinelearning.org/hls4ml](https://fastmachinelearning.org/hls4ml/) | Model-to-FPGA flow used in physics triggers |
-
----
-
-**Next:** [Chapter 21 — ASICs](./21_asics.md) — We go all the way to the other extreme: purpose-built silicon with no flexibility at all — and 10–100× better efficiency for it.
-
-[← Back to Table of Contents](./README.md)

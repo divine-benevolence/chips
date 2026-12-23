@@ -1,18 +1,16 @@
 ---
-title: "Chapter 31 — The Chip Design Flow (RTL → GDSII)"
+title: "From idea to mask"
+tease: "specification, code, gates, polygons"
+dek: "A sentence becomes code, the code becomes gates, the gates become billions of shapes. Each step adds detail and removes freedom."
+ten: "First somebody writes down what the chip should do. Then it is written like a program. Another program turns that into millions of little switches, and another finds a place for each one and draws all the wires. Then everything is checked again and again, because after printing you cannot rub it out."
+try: "Plan a town for ten houses on squared paper, with a road from each house to every other. Try not to let roads cross. Now imagine billions."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 31 — The Chip Design Flow (RTL → GDSII)
 
 The AI accelerator on your training cluster didn't spring fully-formed from a chip vendor's imagination. It began as a document — a specification written by architects. It passed through months of RTL coding, years of verification, and multiple rounds of synthesis and timing closure before a single electron of manufacturing current was passed through silicon. The finished product — a GDSII layout file — is a precisely annotated description of billions of polygons, each representing a doped region, a metal wire, or a via, that a fab will translate into physical silicon using photolithography. The journey from that spec document to that GDSII file is the **chip design flow**, and understanding it explains nearly everything puzzling about the AI hardware industry: why a new accelerator takes 2–3 years, why changing an architecture mid-cycle is catastrophic, why FPGAs (Chapter 20) exist as a distinct product category, and why the NRE for a leading-edge ASIC (Chapter 21) runs into the tens or hundreds of millions of dollars.
 
 This chapter walks through every stage of that flow, names the tools, explains the concepts, and identifies the decision points where an ML-oriented architect makes choices that will determine whether the resulting chip can execute the matrix multiplications your models need at the power and latency you require.
 
 > **The one-sentence version:** Chip design is a pipeline that transforms an English-language specification into a geometrically precise manufacturable layout through a sequence of increasingly concrete representations — from architecture to RTL to gate netlist to placed-and-routed polygons — each step adding detail and removing degrees of freedom, culminating in a GDSII file handed to a fab.
-
----
 
 ## The Big Picture: Representations and Transformations
 
@@ -84,7 +82,7 @@ The straight arrows above hide where the calendar actually goes. Redrawn with it
 </div>
 <!-- /flowchart:design_flow -->
 
----
+<div class="lab" data-lab="idea"></div>
 
 ## Stage 1 — Specification and Architecture
 
@@ -134,8 +132,6 @@ Key architectural decisions made here ripple through every later stage:
 | Clock domains | Complexity of CDC (clock-domain crossing) logic; verification effort |
 | Memory interface: HBM2e vs HBM3 vs LPDDR5 | Bandwidth ceiling; PHY area; package constraints |
 | Number of compute tiles | Floorplan feasibility; NoC complexity |
-
----
 
 ## Stage 2 — RTL: Describing Hardware Behavior
 
@@ -231,8 +227,6 @@ chip_top
 
 A modern AI accelerator may have **1–10 million lines of RTL** spread across hundreds of files. Managing that complexity — naming conventions, interfaces, design-rule enforcement — is itself a major engineering discipline.
 
----
-
 ## Stage 3 — Logic Synthesis
 
 **Synthesis** translates RTL (Verilog) into a **gate-level netlist**: a structural description of interconnected logic cells from a **standard-cell library**.
@@ -305,8 +299,6 @@ Where:
 
 The **critical path** is the path with the least (most negative) slack. Achieving timing closure at a given frequency means eliminating all negative-slack paths — by substituting faster cells, adding pipeline registers, restructuring logic, or reducing fanout.
 
----
-
 ## Stage 4 — DFT: Design for Test
 
 Before physical design begins, **DFT (Design for Test)** structures are inserted into the netlist to make the manufactured chip testable:
@@ -330,8 +322,6 @@ Before physical design begins, **DFT (Design for Test)** structures are inserted
 </div>
 
 DFT is detailed in [Chapter 32](./32_chip_verification_and_validation.md). Here the key point is that DFT insertion adds 5–15% area overhead and must be planned from the architectural stage; retrofitting DFT late is expensive.
-
----
 
 ## Stage 5 — Physical Design (Place and Route)
 
@@ -400,8 +390,6 @@ Because both $R$ and $C$ grow with length, wire delay grows with the *square* of
 
 These parasitics are back-annotated into the timing analysis for **sign-off accuracy**.
 
----
-
 ## Stage 6 — Timing Closure (Static Timing Analysis)
 
 After routing and parasitic extraction, **STA (Static Timing Analysis)** checks every possible timing path in the chip:
@@ -424,8 +412,6 @@ After routing and parasitic extraction, **STA (Static Timing Analysis)** checks 
 
 Timing closure on a large AI accelerator can take **months of iterative engineering** — this is one of the biggest schedule risks in a chip project.
 
----
-
 ## Stage 7 — Physical Verification (DRC and LVS)
 
 Before tapeout, two final checks are mandatory:
@@ -440,8 +426,6 @@ Before tapeout, two final checks are mandatory:
 
 Together, DRC and LVS are the **signoff checks** that a foundry requires before accepting the design for manufacturing.
 
----
-
 ## Stage 8 — Tapeout, Mask Generation, and Fabrication
 
 When DRC, LVS, and all timing checks pass, the design is **taped out**: the GDSII file is sent to the foundry. The foundry:
@@ -455,22 +439,20 @@ When DRC, LVS, and all timing checks pass, the design is **taped out**: the GDSI
 
 The total elapsed time from tapeout to packaged silicon in the designer's hands is typically **3–5 months** for a leading-edge foundry.
 
----
-
 ## The EDA Toolchain
 
-The design flow is enabled by **EDA (Electronic Design Automation)** software — an industry of roughly $18–20B a year including design IP, and an effective duopoly at the leading edge:
+The design flow is enabled by **EDA (Electronic Design Automation)** software — an industry of roughly <span class="usd">$</span>18–20B a year including design IP, and an effective duopoly at the leading edge:
 
 <div class="diagram">
 <div class="diagram-title">EDA Toolchain — Key Players</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
     <div class="card-title">Synopsys</div>
-    <div class="card-desc">Design Compiler (synthesis), PrimeTime (STA), ICC2 (P&R), Formality (formal equiv.), VCS (simulation), VC Formal, Synopsys DSO.ai (ML-driven optimization). ~$7B revenue; bought Ansys (multiphysics simulation) in July 2025.</div>
+    <div class="card-desc">Design Compiler (synthesis), PrimeTime (STA), ICC2 (P&R), Formality (formal equiv.), VCS (simulation), VC Formal, Synopsys DSO.ai (ML-driven optimization). ~<span class="usd">$</span>7B revenue; bought Ansys (multiphysics simulation) in July 2025.</div>
   </div>
   <div class="diagram-card blue">
     <div class="card-title">Cadence</div>
-    <div class="card-desc">Genus (synthesis), Innovus (P&R), Tempus (STA), Xcelium (simulation), JasperGold (formal), Cerebrus (ML-driven flow tuning). ~$5B revenue. Strong in analog/mixed-signal.</div>
+    <div class="card-desc">Genus (synthesis), Innovus (P&R), Tempus (STA), Xcelium (simulation), JasperGold (formal), Cerebrus (ML-driven flow tuning). ~<span class="usd">$</span>5B revenue. Strong in analog/mixed-signal.</div>
   </div>
   <div class="diagram-card green">
     <div class="card-title">Siemens EDA (formerly Mentor)</div>
@@ -495,8 +477,6 @@ The tools that design AI chips increasingly use AI themselves. Synopsys DSO.ai a
 
 A leading AI accelerator is no longer one die. B200 is two reticle-sized dies joined by a 10 TB/s link; MI355X stacks compute chiplets on I/O dies; HBM stacks sit beside them on an interposer ([Chapter 22](./22_socs.md), [Appendix A](./appendix_a_how_chips_are_made.md)). The flow above therefore runs once per die and then again at the package level: die-to-die interfaces (often UCIe), partitioning decisions made at the architecture stage, and signoff that now includes thermal and mechanical stress across the stack. That last item is why the largest EDA deal on record, Synopsys buying Ansys, was about simulation physics rather than logic.
 
----
-
 ## Standard Cells, PDKs, and IP Cores
 
 ### What You Build vs. What You License
@@ -514,15 +494,13 @@ A modern chip team does not design everything from scratch. A typical AI acceler
 | CPU subsystem (for firmware) | Licensed (ARM cores) | Common in SoCs; see Chapter 22 |
 | Compression / video codecs | Licensed | Often cheaper than in-house |
 
-**IP core licensing** is a major cost in a chip project. A high-speed PCIe 5.0 or NVLink PHY from Synopsys or Cadence costs **$5–20M per project** and takes months to integrate and verify. This is one reason NRE for AI ASICs starts high even at older process nodes.
+**IP core licensing** is a major cost in a chip project. A high-speed PCIe 5.0 or NVLink PHY from Synopsys or Cadence costs **<span class="usd">$</span>5–20M per project** and takes months to integrate and verify. This is one reason NRE for AI ASICs starts high even at older process nodes.
 
 ### Process Design Kit (PDK)
 
 The **PDK** is the foundry's gift to the designer: it contains every characterization table, SPICE model, design rule document, standard cell library, memory compiler, and I/O cell library needed to design for that process. At leading nodes, the PDK is massive (terabytes) and kept under strict NDA. A chip designed for TSMC N5 cannot be fabricated at Samsung S4 without a nearly complete redesign — the PDK is entirely foundry-specific.
 
----
-
-## Why This Takes 2–3 Years (and Costs $100M+)
+## Why This Takes 2–3 Years (and Costs <span class="usd">$</span>100M+)
 
 The design flow above describes a sequence of stages, each with substantial iteration. Here is a realistic schedule for a leading-edge AI accelerator:
 
@@ -556,7 +534,7 @@ The design flow above describes a sequence of stages, each with substantial iter
 </div>
 </div>
 
-The **cost breakdown** for a focused 5 nm AI ASIC ($80–150M NRE total) looks roughly like this. Industry estimates for a full leading-edge SoC program, including software and validation, run far higher: the widely quoted IBS figures exceed $500M at 5 nm and below.
+The **cost breakdown** for a focused 5 nm AI ASIC (<span class="usd">$</span>80–150M NRE total) looks roughly like this. Industry estimates for a full leading-edge SoC program, including software and validation, run far higher: the widely quoted IBS figures exceed <span class="usd">$</span>500M at 5 nm and below.
 
 | Cost category | Approximate share |
 |---|---|
@@ -566,8 +544,6 @@ The **cost breakdown** for a focused 5 nm AI ASIC ($80–150M NRE total) looks r
 | Mask set cost | 10–15% |
 | MPW / shuttle / early fab runs | 3–5% |
 | Post-silicon lab equipment & validation | 5–10% |
-
----
 
 ## A Synthesis Trace: From Verilog to Cells
 
@@ -603,8 +579,6 @@ Synthesis report for adder4:
 
 A real 32-bit adder at the same node would use a carry-lookahead or carry-select architecture to reduce the critical path from $32 \times 18\,\text{ps}$ to roughly $\log_2(32) \times 18\,\text{ps}$ — about a 6× speedup from better topology, not smaller transistors.
 
----
-
 ## Where FPGAs Fit
 
 [Chapter 20](./20_fpgas.md) covers FPGAs in detail; here is how they relate to this design flow:
@@ -614,8 +588,6 @@ FPGAs skip the synthesis-through-fab portion. You still write RTL, run synthesis
 This is why the standard ASIC development methodology uses FPGAs as **pre-silicon emulators**: run the RTL on FPGA clusters at 10–100 MHz to find bugs and run software stacks before first silicon (Chapter 32). Google, Apple, NVIDIA, and AWS all maintain large FPGA farms (Palladium-class emulators or HAPS boards) for exactly this purpose.
 
 The tradeoff: your FPGA-mapped accelerator runs at 200 MHz instead of 1.6 GHz. Kuon and Rose's classic 90 nm comparison measured FPGA logic at roughly 20–35× the area, 3–4× the delay and 7–14× the dynamic power of the same design in standard cells, with hard DSP and RAM blocks at the better end of each range. The ASIC investment only pays off above a certain volume and when the workload is stable — the precise break-even analysis from [Chapter 21](./21_asics.md) applies.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -630,13 +602,11 @@ Understanding the design flow reframes several puzzling observations about AI ha
 
 **Why hardware can't chase monthly model changes.** LLM architectures changed substantially in 2022, 2023, 2024, and 2025. Any AI ASIC designed in 2022 was specced in 2020–2021 and reflects architectural assumptions of that era. This is the fundamental argument for FPGAs and software-programmable cores (compute units where the instruction set can be extended) versus fixed-function hardwired logic.
 
-**Why verification is where most of the money goes.** Chapter 32 details this, but even from this chapter's timeline: 60–70% of design engineering effort is verification. A chip that passes RTL simulation but has a logic bug costs $20–50M in respin NRE and 6+ months of schedule. The 1994 Intel Pentium FDIV bug — an incorrect lookup table in the floating-point divider that survived simulation — cost Intel $475M in replacements. Verification is not bureaucracy; it is existential risk management.
+**Why verification is where most of the money goes.** Chapter 32 details this, but even from this chapter's timeline: 60–70% of design engineering effort is verification. A chip that passes RTL simulation but has a logic bug costs <span class="usd">$</span>20–50M in respin NRE and 6+ months of schedule. The 1994 Intel Pentium FDIV bug — an incorrect lookup table in the floating-point divider that survived simulation — cost Intel <span class="usd">$</span>475M in replacements. Verification is not bureaucracy; it is existential risk management.
 
-**Why AI ASICs are a concentrated bet.** A company that commits $150M NRE to a chip for Transformer inference in 2023 is betting that Transformer-like architectures remain dominant for the 3-year period it takes to get to revenue. If the dominant paradigm shifts to something with different dataflow requirements — different tile shapes, different memory access patterns, different numerical formats — the chip may be suboptimal or obsolete before it ships. This is the tension at the heart of the [Chapter 21](./21_asics.md) ASIC economics story.
+**Why AI ASICs are a concentrated bet.** A company that commits <span class="usd">$</span>150M NRE to a chip for Transformer inference in 2023 is betting that Transformer-like architectures remain dominant for the 3-year period it takes to get to revenue. If the dominant paradigm shifts to something with different dataflow requirements — different tile shapes, different memory access patterns, different numerical formats — the chip may be suboptimal or obsolete before it ships. This is the tension at the heart of the [Chapter 21](./21_asics.md) ASIC economics story.
 
 **Why PPA numbers in marketing materials require context.** A vendor quoting "2,000 TOPS at INT8" without stating the process node, die area, power envelope, and arithmetic utilization tells you almost nothing. The design flow shows you that those 2,000 TOPS came from a specific set of PPA trade-offs; a chip at 2× the die area, 2× the power, and a process node 2 generations newer might deliver that number trivially — or heroically, depending on which of those were spent.
-
----
 
 ## Key Takeaways
 
@@ -688,9 +658,3 @@ Understanding the design flow reframes several puzzling observations about AI ha
 | SkyWater SKY130 open PDK | SkyWater / Google | [github.com/google/skywater-pdk](https://github.com/google/skywater-pdk) | Open 130 nm process design kit |
 | Synopsys completes acquisition of Ansys | Synopsys, July 2025 | [news.synopsys.com/2025-07-17-Synopsys-Complet…](https://news.synopsys.com/2025-07-17-Synopsys-Completes-Acquisition-of-Ansys) | EDA consolidation toward multiphysics |
 | UCIe specification | UCIe Consortium | [uciexpress.org/specifications](https://www.uciexpress.org/specifications) | Die-to-die interface standard |
-
----
-
-**Next:** [Chapter 32 — Chip Verification & Validation](./32_chip_verification_and_validation.md) — The deep dive into how correctness is proved before and after silicon: simulation, UVM, assertions, formal verification, emulation and bring-up.
-
-[← Back to Table of Contents](./README.md)

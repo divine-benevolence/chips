@@ -1,18 +1,16 @@
 ---
-title: "Chapter 27 — Why GPUs Won AI"
+title: "Why GPUs won"
+tease: "games, matrices, and a bet on software"
+dek: "Drawing a game and running a neural network are the same arithmetic. CUDA arrived just in time for people to notice."
+ten: "To draw a game, a computer multiplies millions of numbers sixty times a second. Then people found out that teaching a computer to see cats is also multiplying millions of numbers. The machine was already there, in every gamer’s room. Somebody only had to write the instructions for using it."
+try: "Find something at home that is used for a job it was not made for: a jar as a vase, a chair as a ladder. Why does it work?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 27 — Why GPUs Won AI
 
 Every chapter so far has built a piece of the machine: transistors ([Ch 1](./01_what_is_a_chip.md)), the parallelism pivot forced by the end of Dennard scaling ([Ch 8](./08_parallel_processing.md)), HBM ([Ch 9](./09_memory_types.md)), the roofline ([Ch 11](./11_memory_wall_and_bandwidth.md)), NVLink ([Ch 12](./12_buses_and_interconnects.md)), and the GPU itself ([Ch 15](./15_gpus.md)). This chapter is the **payoff** — where all of that hardware meets the math you actually run. It answers the question every ML practitioner half-knows but rarely sees derived: *why does my entire stack assume a GPU?*
 
 The short answer is not "GPUs are fast." It's that **the dominant operation in a neural network — dense matrix multiplication — is the exact operation a GPU was already built to do millions of times per frame for computer graphics.** This was not a plan. Graphics hardware and deep learning evolved independently for two decades and then collided in 2012, when a convolutional network trained on two gaming GPUs won an image-recognition contest by a margin that ended the debate. The collision was structural, not lucky: both workloads are piles of independent multiply-accumulates over big arrays, and both are starved for memory bandwidth in exactly the same way.
 
 > **The one-sentence version:** GPUs won AI because neural networks are, mechanically, sequences of large dense matrix multiplies — the same embarrassingly parallel multiply-accumulate workload GPUs were built to do for graphics — and CUDA made that hardware programmable just in time for deep learning to need it.
-
----
 
 ## The Accident That Wasn't: Graphics Math Is Neural-Net Math
 
@@ -64,8 +62,6 @@ The match became undeniable in 2012. **AlexNet**, a deep convolutional network, 
   <div class="flow-node purple wide">Tensor Cores (2017+): dedicated matmul silicon makes the fit explicit in hardware (Ch 15/24)</div>
 </div>
 </div>
-
----
 
 ## The Mechanics: Every Layer Is a Matrix Multiply
 
@@ -141,8 +137,6 @@ Add it up across a real model and the matmuls dominate overwhelmingly:
 
 > The entire reason **Tensor Cores** exist ([Ch 15](./15_gpus.md), [Ch 24](./24_datatypes_and_silicon.md)) is this 95%+. If you build dedicated silicon that does only one thing — a small matmul fragment per clock — and that one thing is 95% of the workload, you win. On an H100 the Tensor Cores deliver ~989 BF16 TFLOPS versus ~62 FP32 TFLOPS from the general CUDA cores: a ~16× gap. A kernel that doesn't hit Tensor Cores leaves the GPU 90%+ idle.
 
----
-
 ## Why GPUs Specifically — Not CPUs
 
 If a matmul is just multiply-adds, why can't a CPU do it? It can — just slowly. The difference is architectural philosophy, recapped from [Ch 14](./14_cpus.md) and [Ch 15](./15_gpus.md): the CPU is a **latency** machine (finish one thread's work as fast as possible, with big caches, out-of-order execution, branch prediction), while the GPU is a **throughput** machine (keep tens of thousands of threads in flight and hide every stall behind another warp).
@@ -191,7 +185,7 @@ $$\text{AI}^*_{H100} = \frac{989 \times 10^{12}\ \text{FLOP/s}}{3.35 \times 10^{
 
 A large square GEMM has arithmetic intensity $\approx M/3$ (FLOPs grow as $M^3$, bytes as $M^2$), so for $M=N=K=4096$ the AI is ~1365 FLOP/byte — *far* above the ridge. The matmul sits firmly in the compute-bound regime where the GPU's peak throughput is the limit, exactly what you want. The non-matmul ops (softmax, LayerNorm) sit far to the left, memory-bound — which is precisely why they're the "awkward leftovers" and why fusion exists.
 
----
+<div class="lab" data-lab="plots"></div>
 
 ## The Software Moat: It's Not Just Hardware
 
@@ -211,8 +205,6 @@ If GPUs were *only* fast silicon, competitors would have caught up. The deeper r
 The crucial libraries are **cuBLAS** (hand-tuned GEMM that actually extracts the 989 TFLOPS — naive Tensor Core code gets a fraction) and **cuDNN** (the implicit-GEMM convolutions and fused attention). When you write `x @ w` in PyTorch, you ride a dispatch path through ATen → cuBLAS → a PTX kernel using Tensor Core `mma` instructions ([Ch 6](./06_languages_and_nomenclature.md) traces this exact path). Decades of tuning are baked into that one call.
 
 This is why "we built a faster matmul chip" is necessary but nowhere near sufficient. AMD's ROCm/HIP and various AI ASICs are competitive on raw FLOPS but spent years rebuilding the kernel libraries, framework integration, and debugging tools that CUDA accreted. The moat is the reason your stack assumes `device='cuda'` by default — we revisit this competitive dynamic in [Chapter 33 — Design-Paradigm Wars](./33_design_paradigm_wars.md).
-
----
 
 ## The Flywheel
 
@@ -251,11 +243,9 @@ The pattern matches the rest of this guide. The more a workload looks like one b
 <p>If the matmul fit is structural and every vendor can build a matmul engine, the remaining GPU advantages are software, interconnect and supply. Which of the three do you think erodes first, and which part of your own stack would notice?</p>
 </div>
 
----
-
 ## Python: Express a Net as Explicit Matmuls, and Count the FLOPs
 
-To cement the mechanics, here's a tiny MLP block and a single attention head written as **explicit matmuls**, with a FLOP counter using the $2MNK$ rule.
+To cement the mechanics, here's a tiny MLP block and a single attention head written as **explicit matmuls**, with a FLOP counter using the <span class="usd">$</span>2MNK$ rule.
 
 ```python
 import torch
@@ -300,8 +290,6 @@ print(f"Attn (1 head): {attn_flops/1e9:.1f} GFLOP  (two batched GEMMs)")  # 17.2
 
 The takeaway in code: the lines that cost FLOPs are `@` (matmul); the `silu`/`softmax` lines cost almost no FLOPs but, being memory-bound, can still cost real *time* if not fused — which is the whole subject of the memory chapters ([Ch 11](./11_memory_wall_and_bandwidth.md), [Ch 29](./29_memory_hierarchy_in_action.md)).
 
----
-
 ## Why This Matters for Model Optimization
 
 Understanding *why* GPUs won reframes nearly every architecture and optimization decision you make:
@@ -335,8 +323,6 @@ Understanding *why* GPUs won reframes nearly every architecture and optimization
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -387,9 +373,3 @@ Understanding *why* GPUs won reframes nearly every architecture and optimization
 | Anthropic to expand use of Google Cloud TPUs | Google Cloud / Anthropic, Oct 2025 | [anthropic.com/news/expanding-our-use-of-googl…](https://www.anthropic.com/news/expanding-our-use-of-google-cloud-tpus-and-services) | Up to one million TPUs for an outside lab |
 | AMD and OpenAI strategic partnership | OpenAI / AMD, Oct 2025 | [openai.com/index/openai-amd-strategic-partnership](https://openai.com/index/openai-amd-strategic-partnership) | 6 GW of Instinct GPUs starting with MI450 |
 | Amazon EC2 Trn3 UltraServers | AWS, Dec 2025 | [aws.amazon.com/about-aws/whats-new/2025/12/am…](https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-ec2-trn3-ultraservers) | Trainium3 general availability |
-
----
-
-**Next:** [Chapter 28 — Multi-GPU & Distributed Training](./28_multi_gpu_and_distributed_training.md) — One GPU stops being enough: we do the memory math that proves a 70B model cannot train on 80 GB, then tour every way to split it.
-
-[← Back to Table of Contents](./README.md)

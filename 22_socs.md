@@ -1,18 +1,16 @@
 ---
-title: "Chapter 22 — SoCs (Systems on Chip)"
+title: "Systems on a chip"
+tease: "a whole computer in one piece"
+dek: "Processor, graphics, camera, radio and AI on one die, sharing one memory. What is close together is quick and frugal."
+ten: "In a big office, letters go from house to house. In a small workshop, everybody sits at one table and just hands things over. A phone chip is that table. The camera helper, the drawing helper and the thinking helper all sit around the same pile of paper, so nothing has to be copied and sent."
+try: "Do homework with your books in one room, pens in another and paper in a third. Then with everything on one table. What took the time?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 22 — SoCs (Systems on Chip)
 
 When you run a local LLM on an M3 MacBook, the CPU preprocesses the prompt, the GPU and Neural Engine split the matrix multiplications, the memory controller streams 70 billion quantized weights from a shared LPDDR5X pool, and the display controller renders the token stream — all without a single byte crossing a PCIe slot or a board-level bus. The CPU and the NPU share the same physical DRAM array, addressing it through a shared memory controller on the same die. There is no copy. This is the **System on Chip** (SoC): every functional block a system needs, integrated onto one die (or one package), communicating over a high-speed internal fabric that no external chip-to-chip link can match in latency, bandwidth, or power efficiency.
 
 The SoC is both the enabling technology of mobile computing — there is no other way to pack a full computer into a 5 mm-thick phone at 5 W — and the direction that datacenter hardware is moving as the co-packaging revolution turns a GPU rack into a SoC-like integrated system. Understanding SoCs is understanding why Apple's M-series can run 70B quantized LLMs when a discrete GPU with the same FLOPS cannot, why a Snapdragon phone routes inference across three different processor types simultaneously, and why NVIDIA's Grace Hopper is not just "a GPU with a CPU bolted on" but a fundamentally different memory architecture.
 
 > **The one-sentence version:** An SoC integrates CPU cores, GPU, NPU/DSP, ISP, memory controllers, I/O blocks, and the interconnect fabric that ties them all together onto one die or package, making it possible to build a full computing system with far lower latency, power, cost, and physical size than a discrete multi-chip system — and enabling **unified/shared memory** that is the key to running large ML models on constrained hardware.
-
----
 
 ## Why Integrate? The SoC Value Proposition
 
@@ -48,8 +46,6 @@ The four integration benefits are **latency** (on-chip fabric vs PCIe), **bandwi
 
 The mobile industry drove SoC integration hardest — a smartphone has a 4–6 W power budget for the whole computer, which is only achievable with tight integration. The first iPhone (2007) used Samsung's SoC (ARM + GPU on one die). By 2020, Apple's A14 integrated a 6-core CPU, 4-core GPU, 16-core Neural Engine, ISP, video encoder/decoder, and memory controller into 11.8B transistors on 5 nm — a level of integration unthinkable with discrete chips.
 
----
-
 ## Anatomy of a Modern SoC
 
 A phone-class SoC typically contains these blocks, all interconnected:
@@ -58,47 +54,38 @@ A phone-class SoC typically contains these blocks, all interconnected:
 <div class="diagram-title">Phone SoC Block Diagram (Snapdragon / Apple A-series style)</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">🧠</div>
     <div class="card-title">CPU Cluster</div>
     <div class="card-desc">Big cores (3–4 Cortex-X / A-series performance) + Little cores (4× Cortex-A55 / efficiency). Heterogeneous; DVFS per cluster.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🎮</div>
     <div class="card-title">GPU</div>
     <div class="card-desc">Mobile GPU (Adreno, Mali, Apple GPU). 6–12 shader cores. Accesses unified DRAM; no separate VRAM. Runs general + ML shaders.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">⚡</div>
     <div class="card-title">NPU / Neural Engine</div>
     <div class="card-desc">Apple ANE (16-core, 35–38 TOPS), Qualcomm Hexagon NPU, MediaTek APU. Fixed-function ML engines; Apple's 2025 chips add neural accelerators to every GPU core too. See Ch 17.</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">📷</div>
     <div class="card-title">ISP</div>
     <div class="card-desc">Camera pipeline (Ch 19). Bayer→RGB, denoise, HDR. Feeds NPU/GPU with NV12 frames. Qualcomm Spectra, Apple ISP.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">🎵</div>
     <div class="card-title">DSP / Audio</div>
     <div class="card-desc">Hexagon DSP (Qualcomm), Sensory DSP. Low-power always-on processing for audio, sensor fusion, wake-word detection. See Ch 18.</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">🗃️</div>
     <div class="card-title">Memory Controller</div>
     <div class="card-desc">LPDDR5/5X controller. Unified — all on-chip masters (CPU, GPU, NPU, ISP) share one physical DRAM pool via IOMMU/fabric.</div>
   </div>
   <div class="diagram-card teal">
-    <div class="card-icon">📡</div>
     <div class="card-title">Modem / RF</div>
     <div class="card-desc">5G NR modem (integrated on die or separate companion die). Qualcomm X70 / Apple C1. Largest non-compute block on phone SoC.</div>
   </div>
   <div class="diagram-card accent">
-    <div class="card-icon">🎞️</div>
     <div class="card-title">Video Encoder/Decoder</div>
     <div class="card-desc">H.264/H.265/AV1 HW codec. 8K60 encode/decode. Fixed-function; frees GPU from codec work.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🔌</div>
     <div class="card-title">I/O Controllers</div>
     <div class="card-desc">USB 3.2 / Thunderbolt, Wi-Fi 7, Bluetooth, MIPI CSI/DSI, PCIe, UFS storage controller. Dozens of I/O masters on the fabric.</div>
   </div>
@@ -115,7 +102,7 @@ A phone-class SoC typically contains these blocks, all interconnected:
 | Memory controller + PHY | 5–8% | 0.5–1 W |
 | I/O / other | 5–10% | 0.5–1 W |
 
----
+<div class="lab" data-lab="who"></div>
 
 ## The Shared On-Chip Interconnect and Unified Memory
 
@@ -142,8 +129,6 @@ This has a profound implication for LLMs: a quantized 70B INT4 model weighs ~35 
 ### Memory Bandwidth: The New Bottleneck
 
 With unified memory, the shared LPDDR bandwidth becomes the binding constraint. Transformer decode (one token at a time, batch=1) is **memory-bandwidth-bound**: you read all the weights once per token. At INT4, a 7B model has $7 \times 10^9 \times 0.5 = 3.5$ GB of weights. At 120 GB/s (Apple M4), reading all weights takes $3.5 / 120 \approx 29$ ms → **~34 tokens/second max** (roofline ceiling, ignoring compute and KV-cache). See [Chapter 11](./11_memory_wall_and_bandwidth.md) for the roofline derivation.
-
----
 
 ## Apple M-Series: The Canonical Unified-Memory SoC for ML
 
@@ -229,8 +214,6 @@ Llama-3 70B BF16, M2 Ultra (800 GB/s)
 
 The roofline shows why INT4 quantization is so impactful on unified-memory hardware: it quadruples the effective tokens/second ceiling by quartering the bytes read per token.
 
----
-
 ## Mobile SoCs: Routing ML Layers Across CPU / GPU / NPU
 
 A flagship phone SoC runs ML inference across all three compute blocks simultaneously, orchestrated by the driver stack:
@@ -262,8 +245,6 @@ The Qualcomm **AI Stack** (QNN SDK) and Apple **Core ML** both implement a **gra
 | Camera preprocessing | ISP | Zero CPU overhead; zero-copy to NPU |
 
 The partitioner minimizes **cross-processor data copies** (each copy costs bandwidth and latency) while keeping each processor's utilization high. The result is that a 50 ms model inference on a phone may spend 30 ms on the NPU, 10 ms on the GPU, 5 ms on the CPU, and 5 ms in transfers — all pipelined across multiple input frames.
-
----
 
 <div class="die-wrap">
 <div class="die-frame">
@@ -337,8 +318,6 @@ The key enabler for chiplets is the **die-to-die interface**. Historically each 
 
 UCIe means a CPU chiplet from one vendor can be paired with an NPU chiplet from another vendor on a shared interposer — a "Lego of silicon." For AI hardware, this enables mixing-and-matching: compute chiplets optimized for matmul, memory chiplets optimized for bandwidth, I/O chiplets optimized for connectivity, all on one package that the OS sees as a single SoC. See [Appendix E](./appendix_e_packaging.md) for packaging details.
 
----
-
 ## Datacenter SoCs and the Superchip Trend
 
 The SoC idea — integrate everything, share memory, eliminate inter-chip bottlenecks — is now reaching into datacenter hardware.
@@ -397,8 +376,6 @@ The MI300A delivers **~980 TFLOPS** of dense FP16 (GPU only) at 550–760 W, wit
 </div>
 </div>
 
----
-
 ## SoC Interconnect: The On-Chip Fabric
 
 All these blocks communicate over an **on-chip network (NoC)** — a hierarchy of crossbars and buses implementing the **AXI** or **CHI** protocol (from ARM's AMBA specification). See [Chapter 12](./12_buses_and_interconnects.md) for interconnect fundamentals.
@@ -409,8 +386,6 @@ In a phone SoC (e.g., Snapdragon 8 Gen 3):
 - **IOMMU**: each master (GPU, NPU, DMA) sees a virtual address space; the IOMMU translates to physical DRAM addresses, enabling safe shared memory without OS copies
 
 The IOMMU is what makes **zero-copy tensor passing** work safely: when Core ML hands a frame from the ISP to the ANE, it passes a virtual memory handle — no byte is copied, the ANE's IOMMU maps the same physical DRAM. This is the architectural basis for the ISP ↔ NPU zero-copy path described in [Chapter 19](./19_isps.md).
-
----
 
 ## Case Study: Running a 70B LLM on Apple M-Series
 
@@ -427,8 +402,6 @@ Let's put the SoC concepts together with a concrete example. You run `llama.cpp`
 At 800 GB/s, reading ~42 GB of weights takes **~53 ms** → a ceiling of **~19 tokens/second**. In practice, llama.cpp achieves roughly 10–14 tokens/second on this setup (KV-cache reads, dequantization, scalar ops and synchronization take the rest).
 
 **Why this matters:** On a discrete RTX 4090 (24 GB VRAM), the 70B INT4 model (40 GB) does **not fit** — you get an OOM error or must shard to CPU RAM and suffer PCIe bottleneck (~20 GB/s). The M2 Ultra runs it natively at 8–12 tok/s with no drama. The unified memory architecture is the enabler.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -461,8 +434,6 @@ At 800 GB/s, reading ~42 GB of weights takes **~53 ms** → a ceiling of **~19 t
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -506,9 +477,3 @@ At 800 GB/s, reading ~42 GB of weights takes **~53 ms** → a ceiling of **~19 t
 | AMD Instinct MI300A APU | AMD | [amd.com/en/products/accelerators/instinct/mi3…](https://www.amd.com/en/products/accelerators/instinct/mi300/mi300a.html) | CPU + GPU chiplets sharing 128 GB HBM3 |
 | NVIDIA GB200 NVL72 | NVIDIA | [nvidia.com/en-us/data-center/gb200-nvl72](https://www.nvidia.com/en-us/data-center/gb200-nvl72/) | Rack configuration and memory totals |
 | llama.cpp performance discussions (Apple Silicon) | ggml-org | [github.com/ggml-org/llama.cpp/discussions/4167](https://github.com/ggml-org/llama.cpp/discussions/4167) | Measured tokens/s on M-series chips |
-
----
-
-**Next:** [Chapter 23 — Number Formats Deep Dive](./23_number_formats_deep_dive.md) — We examine exactly how FP32, BF16, FP8, INT8, FP4, and microscaling formats are represented in bits — and how those bit layouts reshape the silicon that computes with them.
-
-[← Back to Table of Contents](./README.md)

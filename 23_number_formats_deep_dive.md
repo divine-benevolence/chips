@@ -1,18 +1,16 @@
 ---
-title: "Chapter 23 — Number Formats Deep Dive"
+title: "Every number format"
+tease: "FP32 to FP4, and what each bit buys"
+dek: "Range, precision, size: with a fixed number of bits you can have two. Every format since FP32 is a new way to choose."
+ten: "You have eight boxes for writing a number. Use some for “how big, roughly?” and the rest for “how much exactly?” More boxes for the size, and you can write the weight of an ant and of a whale, but only roughly. More for the exact part, and you are precise, but the whale does not fit."
+try: "Write down how far away your school is, using only one digit and a unit. Then the length of an ant. Then the Moon. Which came out worst?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 23 — Number Formats Deep Dive
 
 [Chapter 3](./03_number_representation.md) built floating point from first principles: the sign/exponent/mantissa layout, the bias, the hidden bit, subnormals, and the eternal tension between **precision** (mantissa bits) and **dynamic range** (exponent bits). This chapter is where that foundation pays off. We are going to take a guided tour of *every* numeric format that matters in modern ML hardware — from the venerable FP32 your model was probably born in, down through BF16, FP16, the FP8 twins, FP6, FP4, the integer family (INT8 → INT1), all the way to the exotic block-scaled formats (MXFP, NVFP4) that the Blackwell generation is built around.
 
 This is the **keystone chapter** of the guide. Quantization (Chapter 25), the silicon consequences of format choice (Chapter 24), and the practitioner decision framework (Chapter 30) all stand on what you learn here. By the end you should be able to look at a dtype name like `e4m3` or `mxfp4` and *immediately* know its bit layout, its maximum value, its smallest normal, its relative precision, and — most importantly — *why someone bothered to invent it.*
 
 > **The one-sentence version:** Every ML number format is a single answer to one question — given a fixed bit budget, how do you split bits between **dynamic range** (exponent), **precision** (mantissa), and the option of not spending them at all (fewer bits = less memory, bandwidth, and silicon) — and the entire history of FP32 → FP4 → microscaling is the field finding ever-cheaper answers without breaking the model.
-
----
 
 ## The Eternal Triangle: Range vs Precision vs Bit-Width
 
@@ -22,17 +20,14 @@ Before the formats, internalize the trade space. Every format lives at a point i
 <div class="diagram-title">The Three Forces Every Format Balances</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card green">
-    <div class="card-icon">📏</div>
     <div class="card-title">Dynamic Range</div>
     <div class="card-desc">Set by <strong>exponent bits</strong>. Ratio of largest to smallest representable value. Too little → gradients overflow to ∞ or underflow to 0. Costs no precision, just bits.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🔬</div>
     <div class="card-title">Precision</div>
     <div class="card-desc">Set by <strong>mantissa bits</strong>. How finely you can distinguish nearby values (ULP). Too little → rounding error swamps small weight updates and accumulations.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">🗜️</div>
     <div class="card-title">Bit-Width</div>
     <div class="card-desc">Total bits = bytes/param. Fewer bits → less memory, more bandwidth, more & cheaper silicon units (Ch 24). This is the prize everyone is chasing.</div>
   </div>
@@ -49,8 +44,6 @@ $$V = (-1)^S \times 1.M \times 2^{\,E - \text{bias}}, \qquad \text{bias} = 2^{k-
 - **Relative precision** $= 2^{-(m+1)}$, the *unit roundoff*: the largest relative error from rounding a value to the format, i.e. half the gap between 1.0 and the next representable value (that gap, one ULP at 1.0, is $2^{-m}$). It is set by the *mantissa*.
 
 Keep both formulas in view; the rest of the chapter is just plugging numbers in.
-
----
 
 ## The Floating-Point Family, Format by Format
 
@@ -263,8 +256,6 @@ The current frontier of "how few bits can a *float* survive on." Only **16 possi
 - **The complete value set** (E2M1, ignoring sign): $\{0, 0.5, 1, 1.5, 2, 3, 4, 6\}$ — that's it. With sign, 15 distinct values (two zeros).
 - **ML use:** essentially **never used alone** — its range is far too small (max 6.0) and its precision far too coarse for raw weights. FP4 only becomes viable inside a **block-scaled** format (MXFP4, NVFP4) where a shared scale supplies the dynamic range and the 4 bits encode only the *shape* of values within a small block. This is the punchline of the second half of the chapter.
 
----
-
 ## The Integer Family: INT8 → INT1 and Ternary
 
 Integers have **no exponent** — they are pure precision with a fixed step size. Their "dynamic range" comes entirely from an external **scale factor** (the quantization scale, Chapter 25). Recall from Chapter 3 that N-bit two's complement spans $[-2^{N-1}, 2^{N-1}-1]$.
@@ -291,8 +282,6 @@ Key facts that drive ML decisions:
 - **Ternary {−1, 0, +1}** carries $\log_2 3 \approx 1.58$ bits. The middle value 0 is special: it lets a single representation express *both* sign and structured sparsity, which is why BitNet-style "1.58-bit" LLMs are an active frontier. Multiplies degenerate to add/subtract/skip — almost no multiplier needed at all (Chapter 24).
 - **Binary (INT1)** turns the dot product into **XNOR + popcount**: multiply becomes a 1-gate XNOR, accumulate becomes counting set bits. Astonishingly cheap in silicon, but the accuracy cost is severe for general models.
 
----
-
 ## Try It: Every Format, Bit by Bit
 
 Type a value, pick a format, flip bits. The explorer encodes with round-to-nearest-even, saturates the formats that have no infinity (E4M3, FP6, FP4), and reports the decoded value, the error and the format's range.
@@ -303,8 +292,6 @@ Type a value, pick a format, flip bits. The explorer encodes with round-to-neare
 <span class="callout-title">Ponder</span>
 <p>E4M3 and E5M2 spend the same 8 bits differently, and training recipes use one forward and the other backward. With per-block scales (MXFP8) absorbing most of the range problem, is there still a reason to keep E5M2 for gradients, or does the scale make E4M3 sufficient everywhere?</p>
 </div>
-
----
 
 ## Master Comparison Table
 
@@ -330,8 +317,6 @@ The whole zoo on one page. (Subnormal/precision values are for the bare formats;
 
 > Read this table as a map of the triangle. Going *down* the float rows, bytes shrink (the prize) while both max-value and precision degrade. The integer rows have *no* range column worth speaking of — their range is entirely on loan from the scale $s$. Holding that thought leads directly to the most important idea in the chapter.
 
----
-
 ## Why Per-Tensor Scaling Breaks at Low Bit-Widths
 
 Everything above assumed each number stands alone. In quantization (Chapter 25) you instead store integers (or tiny floats) plus a **scale** that maps them back to real values: $x \approx s \times q$. The question is: **how many values share one scale?**
@@ -354,8 +339,6 @@ It falls apart at 4 bits. Here is the problem in one picture: suppose a 32-eleme
 </div>
 
 The fix is **block scaling** (a.k.a. **microscaling**): split the tensor into small blocks (typically **32 elements**) and give *each block its own scale*. Now the outlier only ruins its own 32-element block, and every other block gets a scale matched to its own magnitude. The dynamic range becomes *local*. This is the single idea that makes 4-bit floating point viable for real models.
-
----
 
 ## Block / Microscaling Formats: Shared Exponents
 
@@ -411,8 +394,6 @@ $$x_i \approx \underbrace{s_{\text{tensor}}^{\text{(FP32)}}}_{\text{1 per tensor
 | Trade-off | leaner, fully standardized | slightly fatter, more accurate |
 
 > The two formats stake out the FP4 trade space: MXFP4 is the leaner, standardized choice (4.25 bits); NVFP4 spends a little more (4.5 bits, smaller blocks, a richer scale) to claw back accuracy. Both prove the thesis — **at 4 bits, the scale structure matters as much as the element format.**
-
----
 
 ## Code: Reading the Bits Yourself
 
@@ -531,8 +512,6 @@ print("small values -> zero:", int((recon[:7] == 0).sum()), "of 7")
 
 With the OCP rule the scale is $2^{\lfloor \log_2 5 \rfloor - 2} = 1$, so the outlier reconstructs to 4.0 (halfway between FP4's levels 4 and 6, rounded to the even code), and its ±0.1 neighbours fall below FP4's smallest non-zero step of 0.5 and round to **zero**. Block scaling does not rescue the block that holds the outlier; it confines the damage to that block, so the other blocks in the tensor each get a scale matched to their own values. NVFP4's smaller 16-element blocks (half as many neighbours share an outlier's scale) and its FP8 block scale (which can land between powers of two) exist precisely to tighten both problems. Try both schemes on a tensor with outliers in the [quantization lab](./25_quantization_hardware_view.md).
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -616,9 +595,3 @@ This chapter is the foundation for the rest of Part V. **Chapter 25 (Quantizatio
 | Introducing NVFP4 for Efficient and Accurate Low-Precision Inference | NVIDIA Technical Blog, 2025 | [developer.nvidia.com/blog/introducing-nvfp4-f…](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/) | 16-element blocks, E4M3 block scale, FP32 tensor scale |
 | The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits (BitNet b1.58) | S. Ma et al., 2024 | [arxiv.org/abs/2402.17764](https://arxiv.org/abs/2402.17764) | Ternary-weight LLMs |
 | IEEE 754-2019 | IEEE | [doi.org/10.1109/IEEESTD.2019.8766229](https://doi.org/10.1109/IEEESTD.2019.8766229) | Base formats, subnormals, rounding |
-
----
-
-**Next:** [Chapter 24 — Datatypes & Silicon](./24_datatypes_and_silicon.md) — We open up the multiplier and the tensor core to see exactly why fewer mantissa bits means quadratically cheaper hardware — and why peak throughput roughly doubles every time precision halves.
-
-[← Back to Table of Contents](./README.md)

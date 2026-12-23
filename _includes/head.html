@@ -1,0 +1,2 @@
+{%- comment -%} The layers of the guide, drawn as the layers of a chip. This page's layer is lit. {%- endcomment -%}
+{%- if part.line and part.line != 0 -%}<div class="stk" aria-hidden="true">{% for i in (1..8) reversed %}<i class="l-{{ i }}{% if i == part.line %} on{% endif %}"></i>{% endfor %}</div>{%- endif -%}

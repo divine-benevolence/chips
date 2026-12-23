@@ -1,18 +1,16 @@
 ---
-title: "Chapter 15 — GPUs"
+title: "GPUs"
+tease: "thousands of simple workers who never wait"
+dek: "Little cleverness per core, but thousands of cores, and so many threads in flight that nobody notices the slow memory."
+ten: "A GPU is a huge class of pupils who all do the same exercise with different numbers. No one is especially clever. But if one has to wait for a pencil, another works on, so the room is never quiet. Colouring a million dots is perfect for them. Writing one story together would be a disaster."
+try: "Draw a grid of 100 squares. Colour it alone, then with five people who all follow the same rule. Then try to write one sentence with five people, a word each."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 15 — GPUs
 
 If the CPU is a sprinter — everything engineered around finishing one task as fast as possible — then the GPU is a conveyor belt: wide, relentless, and optimized to push enormous volumes of identical work through at maximum throughput. The GPU was designed to rasterize triangles in parallel for computer graphics; decades later, it turned out that training neural networks is structurally identical to that workload: enormous matrices, millions of multiply-accumulate operations, all independent of each other and all begging to be done simultaneously. The result is the most important piece of hardware in the history of AI.
 
 This chapter explains mechanically *why* GPUs dominate ML. We will build the understanding bottom-up: from how threads are organized into warps and blocks, through the memory hierarchy from registers to HBM, to Tensor Cores and the roofline that governs when you are compute-bound versus memory-bound. By the end, you will be able to reason from first principles about occupancy, kernel efficiency, dtype impact, and what "3.35 TB/s of HBM3 bandwidth" actually means for your model.
 
 > **The one-sentence version:** A GPU puts thousands of simple cores on one die, hides the latency of each with tens of thousands of concurrent threads, and adds dedicated matrix-multiply hardware (Tensor Cores) that does the bulk of neural network math — making it the dominant platform for deep learning training and inference.
-
----
 
 ## The GPU Design Philosophy: Throughput Over Latency
 
@@ -53,8 +51,6 @@ This design makes GPUs perfect for workloads that are:
 
 Matrix multiplication — the kernel operation of every neural network — satisfies all three properties perfectly. We will quantify this at the end of the chapter.
 
----
-
 ## The Architecture Hierarchy: From Die to Thread
 
 A GPU is structured in a strict three-level hierarchy: **device → Streaming Multiprocessors (SMs) → CUDA cores**. Software maps to it as **grid → blocks → threads**.
@@ -82,32 +78,26 @@ The SM is the fundamental compute unit of a GPU — analogous to a CPU core, but
 <div class="diagram-title">H100 SM: Internal Components</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">⚙️</div>
     <div class="card-title">4 Warp Schedulers</div>
     <div class="card-desc">Each issues 1 instruction per cycle to one warp. Up to 4 warps can issue simultaneously from 64 resident warps.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🔢</div>
     <div class="card-title">128 FP32 CUDA Cores</div>
     <div class="card-desc">4 sets of 32 cores, one per warp scheduler partition. Each does one FP32 FMA (2 FLOPS) per cycle.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🧮</div>
     <div class="card-title">4 Tensor Core Units</div>
     <div class="card-desc">4th-gen Tensor Cores, each performing 512 dense FP16/BF16 FMAs per clock (1,024 for FP8). Together ~15× the throughput of the SM's FP32 CUDA cores.</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">📦</div>
     <div class="card-title">256 KB Register File</div>
     <div class="card-desc">65,536 32-bit registers shared by up to 2,048 resident threads. A thread can use up to 255; at full occupancy each gets 32 (32 × 2,048 = 65,536).</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">💾</div>
     <div class="card-title">228 KB L1 / Shared Mem</div>
     <div class="card-desc">On-chip SRAM: software-managed "shared memory" (up to 228 KB) carved from the same array as the L1 data cache. Delivers ~128 bytes per clock per SM (~31 TB/s across the chip) at ~30-cycle latency.</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">🔀</div>
     <div class="card-title">Special Function Units</div>
     <div class="card-desc">16 SFUs for sin/cos/rcp/sqrt/log — slow (4+ cycles each) but present. Plus load/store units, INT32 ALUs.</div>
   </div>
@@ -121,8 +111,6 @@ The SM is the fundamental compute unit of a GPU — analogous to a CPU core, but
 
 The >16× gap between CUDA core and Tensor Core throughput is the reason that any ML kernel worth running must hit Tensor Cores.
 
----
-
 <div class="die-wrap">
 <div class="die-frame">
 <div class="hbm-col"><div class="hbm">HBM3</div><div class="hbm">HBM3</div><div class="hbm">HBM3</div></div>
@@ -134,7 +122,7 @@ The >16× gap between CUDA core and Tensor Core throughput is the reason that an
 </div>
 <div class="hbm-col"><div class="hbm">HBM3</div><div class="hbm">HBM3</div><div class="hbm">spare site</div></div>
 </div>
-<div class="die-legend"><span style="--k:rgba(232,145,106,.7)">SMs (4 Tensor Cores each)</span><span style="--k:rgba(59,130,246,.7)">L2</span><span style="--k:rgba(148,163,184,.7)">I/O</span><span style="--k:#5d4790">HBM stacks</span></div>
+<div class="die-legend"><span style="--k:var(--c3)">SMs (4 Tensor Cores each)</span><span style="--k:var(--c1)">L2</span><span style="--k:var(--ink-3)">I/O</span><span style="--k:var(--c4)">HBM stacks</span></div>
 <div class="die-caption">GH100, stylised (not to scale): 8 GPCs × 9 TPCs × 2 SMs = 144 SMs and 60 MB of L2 on the full ~814 mm² die. The H100 SXM product enables 132 SMs, 50 MB of L2 and five of the six HBM sites; disabling spares is how a die this large still yields (<a href="./appendix_a_how_chips_are_made.html">Appendix A</a>).</div>
 </div>
 
@@ -158,8 +146,6 @@ The >16× gap between CUDA core and Tensor Core throughput is the reason that an
 </div>
 <div class="ds-foot">Sparse (2:4) rates are 2× the dense figures. Source: <a href="https://resources.nvidia.com/en-us-tensor-core/gtc22-whitepaper-hopper">NVIDIA H100 architecture whitepaper</a>; compare every generation in the <a href="./atlas.html">Accelerator Atlas</a>.</div>
 </div>
-
----
 
 ## Warps and SIMT: How 32 Threads Become One
 
@@ -243,7 +229,7 @@ The GPU handles divergence by **serializing the branches**: it first executes th
 
 **Implication for ML:** this is why activation functions like ReLU (a branch on `x > 0`) are implemented as masked operations not branches in GPU kernels. It is also why attention masks and variable-length sequences require careful padding/packing to avoid divergence-heavy code.
 
----
+<div class="lab" data-lab="simt"></div>
 
 ## The GPU Memory Hierarchy: From Registers to HBM
 
@@ -329,8 +315,6 @@ def matmul_kernel(
 When a warp (32 threads) issues a global memory load, the hardware coalesces accesses into the fewest possible **128-byte transactions**. If thread `tid` loads `float32` at address `base + tid * 4` (stride-1, the 32 addresses are contiguous), all 32 loads are served in **one 128-byte transaction** — peak efficiency. If thread `tid` loads at `base + tid * 256` (stride-64, the addresses are spread out), each load is a separate transaction — **32× more memory traffic**, crippling bandwidth.
 
 This is why row-major layout for matrix multiplications matters, why transposing tensors before a kernel is sometimes beneficial, and why careful attention to memory layout is part of GPU kernel optimization.
-
----
 
 ## Tensor Cores: The ML Workhorse
 
@@ -419,8 +403,6 @@ with te.fp8_autocast(enabled=True):
 | INT8 | ~1979 | ~3958 |
 
 "Sparse" means the [2:4 structured sparsity](./26_sparsity_hardware_view.md) format: out of every 4 elements, exactly 2 are zero. H100 has a dedicated **Sparse Tensor Core** mode that skips the zero multiplications, doubling throughput for qualifying weight matrices.
-
----
 
 ## The CUDA Execution Model
 
@@ -522,8 +504,6 @@ g.replay()                      # ~5–50µs vs 1–10ms for un-captured inferen
 result = static_output.clone()
 ```
 
----
-
 ## The GPU Roofline: When Are You Compute-Bound?
 
 We introduced the roofline model in [Chapter 11 — Memory Wall & Bandwidth](./11_memory_wall_and_bandwidth.md). On a GPU:
@@ -576,8 +556,6 @@ print(f"GEMM AI:        {ai_gemm:.0f} FLOP/byte  -> compute-bound")
 print(f"Decode AI (b=1): {ai_decode:.1f} FLOP/byte -> memory-bound by {ridge_point/ai_decode:.0f}×")
 ```
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>Blackwell Ultra gave up most of its FP64 and INT8 throughput to make room for more FP4. What does that bet say about which workloads NVIDIA expects to dominate, and what happens to customers whose models do not quantize well to 4 bits?</p>
@@ -597,14 +575,12 @@ Not all GPUs are equal. The divide between consumer (gaming) and datacenter card
 | GPU-to-GPU link | None (PCIe only) | NVLink 4, 900 GB/s | NVLink 5, 1.8 TB/s | Multi-GPU training |
 | ECC on memory | Optional (GDDR7) | Always-on | Always-on | Long-run integrity |
 | Power | 575 W | 700 W | 1,000 W | Cooling and density |
-| Price (approx.) | ~$2,000 | ~$25,000–30,000 | ~$35,000–45,000 | Cost per FLOP vs cost per GB |
+| Price (approx.) | ~<span class="usd">$</span>2,000 | ~<span class="usd">$</span>25,000–30,000 | ~<span class="usd">$</span>35,000–45,000 | Cost per FLOP vs cost per GB |
 | Form factor | PCIe card | SXM module on HGX board | SXM / GB200 superchip | NVLink and power delivery |
 
 The SXM form factor is a mezzanine module that plugs into an HGX baseboard, which carries the NVLink and NVSwitch wiring between GPUs and delivers 700–1,200 W per module. The connection to the host CPU is still PCIe (or NVLink-C2C on Grace superchips). Consumer PCIe GPUs have no NVLink since the RTX 40 series, so multi-GPU traffic goes over PCIe at ~32–64 GB/s per direction.
 
 For training large models (7B+), the combination of ECC memory, NVLink, large VRAM, and sustained Tensor Core throughput makes datacenter GPUs a qualitatively different product, not just a faster consumer card.
-
----
 
 ## A Brief Generational Note: Volta → Ampere → Hopper → Blackwell
 
@@ -622,8 +598,6 @@ GPU generations follow a consistent pattern of expanding Tensor Core capabilitie
 
 At BF16, each generation has roughly doubled to tripled tensor throughput while bandwidth grew 1.6–2.4×, so the BF16 ridge point stayed between ~140 and ~300 FLOP/byte. The real shift comes from new low-precision formats: each one doubles math per byte without making memory faster, so measured in each chip's fastest format the ridge has climbed from ~140 (V100) to ~1,900 (B300 FP4). See [Chapter 34](./34_generational_improvements.md) and the [Accelerator Atlas](./atlas.md).
 
----
-
 ## Why This Matters for Model Optimization
 
 The GPU's architecture directly shapes every major optimization you apply to a neural network. Here is the mechanical connection:
@@ -632,32 +606,26 @@ The GPU's architecture directly shapes every major optimization you apply to a n
 <div class="diagram-title">GPU Architecture → Your Optimization Decisions</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">🔢</div>
     <div class="card-title">Use BF16 / FP8</div>
     <div class="card-desc">Tensor Cores only activate for supported dtypes. FP32 on Ampere+ falls back to TF32 automatically; explicit BF16 gets full Tensor Core throughput. FP8 doubles it again.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">📦</div>
     <div class="card-title">Large Batch Sizes</div>
     <div class="card-desc">At batch=1, matmuls are matrix-vector products (AI ≈ 1 FLOP/byte, memory-bound). At batch=128+, AI rises to compute-bound territory. Batching is the primary way to utilize Tensor Cores.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🔗</div>
     <div class="card-title">Kernel Fusion</div>
     <div class="card-desc">Memory-bound elementwise ops (LayerNorm, activation, dropout) become free when fused with adjacent Tensor Core kernels — they run from shared memory, not HBM. Flash Attention does this for attention.</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">🗜️</div>
     <div class="card-title">Quantization (INT8/INT4)</div>
     <div class="card-desc">FP8 and INT8 Tensor Cores give 2× the BF16 throughput; FP4 on Blackwell gives 4×. More importantly, quantization shrinks the model → fits in VRAM, and cuts the HBM bytes per token → faster memory-bound decode.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">⬡</div>
     <div class="card-title">2:4 Structured Sparsity</div>
     <div class="card-desc">H100's Sparse Tensor Core skips zero multiplies in 2:4 weight matrices → 2× throughput for weights that satisfy the sparsity constraint. Covered in detail in ./26_sparsity_hardware_view.md.</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">💾</div>
     <div class="card-title">VRAM Budget</div>
     <div class="card-desc">80 GB HBM3 on H100 = model weights + activations + optimizer state. A 70B FP16 model is 140 GB → won't fit. Quantization to INT4 = 35 GB → fits. This is why quantization enables deployment, not just speed.</div>
   </div>
@@ -667,8 +635,6 @@ The GPU's architecture directly shapes every major optimization you apply to a n
 ### Connecting to the Larger Story
 
 The GPU's story does not end here. [Chapter 27 — Why GPUs Won AI](./27_why_gpus_won_ai.md) tells the *why-it-won* narrative: how the structural match between neural network math and GPU architecture explains the deep learning revolution, and why the alternatives (CPUs, FPGAs) fell behind. [Chapter 28 — Multi-GPU & Distributed Training](./28_multi_gpu_and_distributed_training.md) extends the picture to NVLink fabrics, tensor/pipeline/expert parallelism, and why even 80 GB of HBM is not enough for large model training.
-
----
 
 ## Key Takeaways
 
@@ -717,9 +683,3 @@ The GPU's story does not end here. [Chapter 27 — Why GPUs Won AI](./27_why_gpu
 | PTX ISA: warpgroup-level matrix instructions (wgmma) and tcgen05 | NVIDIA | [docs.nvidia.com/cuda/parallel-thread-execution](https://docs.nvidia.com/cuda/parallel-thread-execution/) | Tensor Core instruction shapes per generation |
 | Dissecting the NVIDIA Volta GPU Architecture via Microbenchmarking | Z. Jia et al., 2018 | [arxiv.org/abs/1804.06826](https://arxiv.org/abs/1804.06826) | Measured cache and memory latencies (method used for later generations too) |
 | Chips and Cheese: Nvidia's H100 | Chips and Cheese, 2023 | [chipsandcheese.com](https://chipsandcheese.com/) | Measured H100 cache bandwidth and latency |
-
----
-
-**Next:** [Chapter 16 — TPUs & Systolic Arrays](./16_tpus_and_systolic_arrays.md) — We meet Google's purpose-built matrix-multiply chip and learn how a systolic array achieves even higher arithmetic intensity than a GPU by eliminating the memory hierarchy almost entirely for the innermost computation.
-
-[← Back to Table of Contents](./README.md)

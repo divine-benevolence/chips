@@ -1,18 +1,16 @@
 ---
-title: "Chapter 33 — Design-Paradigm Wars: NVIDIA vs AMD vs Intel vs ARM"
+title: "NVIDIA, AMD, Intel, Arm"
+tease: "four companies, four bets"
+dek: "One bet on software, one on small pieces, one on owning the factory, one on selling only the plans."
+ten: "Four companies wanted to make chips. One also wrote lots of helpful programs, so people stayed. One built big chips from small pieces, which broke less often. One insisted on owning its factory, which was great until the factory fell behind. And one never made a chip at all: it sells the drawings."
+try: "You want to sell lemonade. Would you grow lemons, own the stand, or sell the recipe? What can go wrong with each?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 33 — Design-Paradigm Wars: NVIDIA vs AMD vs Intel vs ARM
 
 By the time you run your first distributed training job, you have already cast a vote in a decades-long industrial war. The GPU you rent, the software stack you install, the compiler flags you tune — every one of these choices traces back to decisions made in boardrooms and microarchitecture reviews at four companies whose fortunes have risen, plateaued, and sometimes nearly collapsed in full public view. Understanding *why* the landscape looks the way it does today — and why alternatives are finally emerging — requires tracing those design philosophies from their origins.
 
 This chapter is about competitive strategy as much as transistor counts. NVIDIA did not win the AI era because it had the fastest chips at every moment. AMD did not stay alive through the 2010s because its products were the best. Intel did not stumble because it ran out of engineering talent. The outcomes were shaped by **business model choices, software bets, organizational structures, and the timing of a few high-stakes gambles** — and those same forces will determine which company's silicon your next model runs on.
 
 > **The one-sentence version:** NVIDIA built a software moat on top of a GPU hardware lead and turned it into the default compute substrate for AI; AMD survived near-death through chiplet architecture and fabless discipline; Intel bet the IDM model could outlast Moore's Law and partially lost; ARM quietly became the most-deployed ISA on Earth by licensing, not building.
-
----
 
 ## Intel: The Incumbent and the Stumble
 
@@ -42,7 +40,7 @@ Intel's stumble is well-documented, but the root causes are less often clearly s
 
 Intel's strategic response under Pat Gelsinger (returned 2021) was the **IDM 2.0 / Intel Foundry** pivot: become a contract foundry — like TSMC — to amortize fab capex and re-establish process leadership with its **18A** node. 18A combines **RibbonFET** (gate-all-around transistors) and **PowerVia** (backside power delivery), the first node anywhere to ship both.
 
-The pivot proved more expensive than the plan. Gelsinger retired at the end of 2024 and Lip-Bu Tan became CEO in March 2025. In August 2025 the US government converted CHIPS Act grants into a roughly 10% equity stake, and in September NVIDIA invested $5 billion alongside a product deal for x86 CPUs with NVLink and PC chips with RTX graphics. 18A reached production with the Panther Lake laptop chips (launched January 2026) and Clearwater Forest server CPUs, with yields still ramping. On the AI side, Gaudi 3 shipped in modest volume, the Falcon Shores GPU was cancelled as a product in early 2025, and Intel's next accelerator is "Crescent Island", an inference GPU with 160 GB of LPDDR5X sampling in the second half of 2026. Whether Intel Foundry can win large outside customers for 14A remains the central question.
+The pivot proved more expensive than the plan. Gelsinger retired at the end of 2024 and Lip-Bu Tan became CEO in March 2025. In August 2025 the US government converted CHIPS Act grants into a roughly 10% equity stake, and in September NVIDIA invested <span class="usd">$</span>5 billion alongside a product deal for x86 CPUs with NVLink and PC chips with RTX graphics. 18A reached production with the Panther Lake laptop chips (launched January 2026) and Clearwater Forest server CPUs, with yields still ramping. On the AI side, Gaudi 3 shipped in modest volume, the Falcon Shores GPU was cancelled as a product in early 2025, and Intel's next accelerator is "Crescent Island", an inference GPU with 160 GB of LPDDR5X sampling in the second half of 2026. Whether Intel Foundry can win large outside customers for 14A remains the central question.
 
 <div class="diagram">
 <div class="diagram-title">Intel's Strategic Arc</div>
@@ -85,7 +83,7 @@ The pivot proved more expensive than the plan. Gelsinger retired at the end of 2
   <div class="timeline-item">
     <div class="timeline-year">2025</div>
     <div class="timeline-title">New CEO, New Shareholders</div>
-    <div class="timeline-desc">Lip-Bu Tan CEO; US government takes ~10%; NVIDIA invests $5B; Falcon Shores cancelled</div>
+    <div class="timeline-desc">Lip-Bu Tan CEO; US government takes ~10%; NVIDIA invests <span class="usd">$</span>5B; Falcon Shores cancelled</div>
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2026</div>
@@ -95,13 +93,11 @@ The pivot proved more expensive than the plan. Gelsinger retired at the end of 2
 </div>
 </div>
 
----
-
 ## AMD: Near-Death to Chiplet Champion
 
 ### The 2014 Nadir
 
-Between 2014 and 2016 AMD's market capitalization hovered around $2 billion and briefly fell below it — a company that had shipped the Athlon 64 and competed head-to-head with Intel was trading at under $2 a share in 2015. Its CPU microarchitecture (Bulldozer and variants) had prioritized silicon area over single-threaded performance and lost badly. Its GPU division (formerly ATI) was profitable but insufficient to compensate. The company sold its own fabs in 2009 to form **GlobalFoundries** and became **fabless**, gaining flexibility at the cost of fab control.
+Between 2014 and 2016 AMD's market capitalization hovered around <span class="usd">$</span>2 billion and briefly fell below it — a company that had shipped the Athlon 64 and competed head-to-head with Intel was trading at under <span class="usd">$</span>2 a share in 2015. Its CPU microarchitecture (Bulldozer and variants) had prioritized silicon area over single-threaded performance and lost badly. Its GPU division (formerly ATI) was profitable but insufficient to compensate. The company sold its own fabs in 2009 to form **GlobalFoundries** and became **fabless**, gaining flexibility at the cost of fab control.
 
 Lisa Su became CEO in October 2014. The gamble she placed took four years to pay off.
 
@@ -140,7 +136,7 @@ AMD then moved to NVIDIA's annual cadence and to rack-scale systems. It bought s
   <div class="timeline-item">
     <div class="timeline-year">2014</div>
     <div class="timeline-title">Near-Bankruptcy; Lisa Su CEO</div>
-    <div class="timeline-desc">$2B market cap; Bulldozer fails; survival in question; strategic reset begins</div>
+    <div class="timeline-desc"><span class="usd">$</span>2B market cap; Bulldozer fails; survival in question; strategic reset begins</div>
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2017</div>
@@ -175,8 +171,6 @@ AMD then moved to NVIDIA's annual cadence and to rack-scale systems. It bought s
 </div>
 </div>
 
----
-
 ## NVIDIA: The CUDA Flywheel
 
 ### Gaming GPU to GPGPU
@@ -209,7 +203,7 @@ Starting with the Volta generation (V100, 2017), NVIDIA pursued a deliberate **f
   <div class="layer green">CUDA / Driver Stack — compiler, runtime, profiler (Nsight), kernel tuning</div>
   <div class="layer purple">NVLink / NVSwitch — 900 GB/s GPU-to-GPU interconnect (H100 NVLink4)</div>
   <div class="layer orange">GPU Silicon — SM, Tensor Cores, HBM3, MIG, NVLink Controller</div>
-  <div class="layer teal">Networking — InfiniBand + Ethernet (via Mellanox, acquired 2020, $7B)</div>
+  <div class="layer teal">Networking — InfiniBand + Ethernet (via Mellanox, acquired 2020, <span class="usd">$</span>7B)</div>
   <div class="layer cyan">Systems — DGX servers, HGX boards, GB200 NVL72 rack-scale systems</div>
 </div>
 </div>
@@ -235,7 +229,7 @@ The CUDA moat creates a self-reinforcing loop:
 </div>
 </div>
 
-NVIDIA's data-center revenue grew from about $3B in fiscal 2021 to $47.5B in fiscal 2024 and $115B in fiscal 2025 (the year ending January 2025). Company gross margins sat in the mid-70s percent. In October 2025 it became the first company worth $5 trillion. No hardware company has achieved this kind of margin expansion at this scale in semiconductor history.
+NVIDIA's data-center revenue grew from about <span class="usd">$</span>3B in fiscal 2021 to <span class="usd">$</span>47.5B in fiscal 2024 and <span class="usd">$</span>115B in fiscal 2025 (the year ending January 2025). Company gross margins sat in the mid-70s percent. In October 2025 it became the first company worth <span class="usd">$</span>5 trillion. No hardware company has achieved this kind of margin expansion at this scale in semiconductor history.
 
 <div class="diagram">
 <div class="diagram-title">NVIDIA's Strategic Arc</div>
@@ -267,7 +261,7 @@ NVIDIA's data-center revenue grew from about $3B in fiscal 2021 to $47.5B in fis
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2020</div>
-    <div class="timeline-title">Mellanox Acquisition ($7B)</div>
+    <div class="timeline-title">Mellanox Acquisition (<span class="usd">$</span>7B)</div>
     <div class="timeline-desc">NVIDIA closes the full-stack loop: GPU + interconnect + networking</div>
   </div>
   <div class="timeline-item">
@@ -282,8 +276,8 @@ NVIDIA's data-center revenue grew from about $3B in fiscal 2021 to $47.5B in fis
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2025</div>
-    <div class="timeline-title">Blackwell Ultra, $5T, Groq</div>
-    <div class="timeline-desc">GB300 NVL72 ships; first $5T company (Oct); licenses Groq's LPU technology and hires its leaders (Dec)</div>
+    <div class="timeline-title">Blackwell Ultra, <span class="usd">$</span>5T, Groq</div>
+    <div class="timeline-desc">GB300 NVL72 ships; first <span class="usd">$</span>5T company (Oct); licenses Groq's LPU technology and hires its leaders (Dec)</div>
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2026</div>
@@ -292,8 +286,6 @@ NVIDIA's data-center revenue grew from about $3B in fiscal 2021 to $47.5B in fis
   </div>
 </div>
 </div>
-
----
 
 ## ARM: The Licensor That Conquered Everything
 
@@ -359,32 +351,28 @@ Apple's transition from Intel to Apple Silicon (announced June 2020, first shipp
 
 The M1 Ultra (2022) achieved **~21.2 TFLOP/s** FP32 with **800 GB/s** unified memory bandwidth — bandwidth numbers previously only seen in HBM-equipped discrete GPUs — inside a 215W thermal envelope. The M3 Ultra (2025) raised the ceiling to 512 GB of unified memory at about 819 GB/s, enough to hold a 4-bit model of several hundred billion parameters on a desktop. For memory-bound, single-user inference, M-series chips deliver **among the highest tokens/second per watt** of any commercially available silicon, though their absolute bandwidth is a tenth of a data-center GPU's.
 
----
-
 ## TSMC: The Enabling Foundry
 
 No discussion of the major chip companies is complete without acknowledging the company on which all of them now depend: **Taiwan Semiconductor Manufacturing Company (TSMC)**.
 
-TSMC invented the **pure-play foundry model** in 1987: unlike IDMs, TSMC never designs its own chips. It manufactures chips exclusively for customers, never competing with them. This model made **fabless chip design viable**: a startup with $5M could design a chip and have TSMC manufacture it. NVIDIA, AMD, Apple, Qualcomm, and now even Intel (for certain products) all manufacture at TSMC.
+TSMC invented the **pure-play foundry model** in 1987: unlike IDMs, TSMC never designs its own chips. It manufactures chips exclusively for customers, never competing with them. This model made **fabless chip design viable**: a startup with <span class="usd">$</span>5M could design a chip and have TSMC manufacture it. NVIDIA, AMD, Apple, Qualcomm, and now even Intel (for certain products) all manufacture at TSMC.
 
 TSMC's current leading-edge nodes:
 - **N3 family (3nm)** — volume from 2023 (Apple A17 Pro, M3), N3E for A18/M4 in 2024, N3P for M5 in 2025; the last FinFET node and the home of most 2025–26 AI accelerators
 - **N2 (2nm)** — high-volume production since late 2025; TSMC's first gate-all-around (nanosheet) node; first phones (Apple A20) in 2026 and AMD's next EPYC among the first HPC products
 - **A16** — GAA + backside power delivery (Super Power Rail), now expected in 2027; A14 follows around 2028
 
-**Geopolitical concentration risk**: ~90% of leading-edge semiconductor manufacturing (below 5nm) is in Taiwan. This single geographic concentration is now a stated national security concern in the US, EU, Japan, and Korea — motivating the CHIPS Act (US, $52B), equivalent EU, Japanese, and Korean incentives, and TSMC's Arizona fabs (N4-class volume production since late 2024, with N3 and N2 phases to follow). Intel's IFS and Samsung Foundry are the only significant alternatives at advanced nodes.
+**Geopolitical concentration risk**: ~90% of leading-edge semiconductor manufacturing (below 5nm) is in Taiwan. This single geographic concentration is now a stated national security concern in the US, EU, Japan, and Korea — motivating the CHIPS Act (US, <span class="usd">$</span>52B), equivalent EU, Japanese, and Korean incentives, and TSMC's Arizona fabs (N4-class volume production since late 2024, with N3 and N2 phases to follow). Intel's IFS and Samsung Foundry are the only significant alternatives at advanced nodes.
 
 > The fabless model's success depends entirely on TSMC's continued operation and geopolitical stability. This dependency is one reason Intel's IDM 2.0 / IFS ambitions receive continued US government support.
 
 See [Appendix B — Foundry Ecosystem](./appendix_b_foundry_ecosystem.md) for detailed fab comparisons, process nodes, and the supply chain structure.
 
----
-
 ## The Grand Comparison Table
 
 | Company | Core Business | ISA / Architecture | Fab Strategy | Integration Philosophy | Key Moat | Where They Win | AI Position (2026) |
 |---------|--------------|-------------------|--------------|----------------------|----------|---------------|-------------------|
-| **NVIDIA** | Data-center accelerators + gaming GPU | NVIDIA proprietary (PTX / SASS) | Fabless — TSMC 4NP/N3 | Full-stack: GPU + NVLink + networking + libraries + systems | CUDA software ecosystem; 15+ year library depth | Training & inference at every scale; multi-GPU clusters | Dominant; $115B data-center revenue in FY2025; rack-scale systems (NVL72) are the product |
+| **NVIDIA** | Data-center accelerators + gaming GPU | NVIDIA proprietary (PTX / SASS) | Fabless — TSMC 4NP/N3 | Full-stack: GPU + NVLink + networking + libraries + systems | CUDA software ecosystem; 15+ year library depth | Training & inference at every scale; multi-GPU clusters | Dominant; <span class="usd">$</span>115B data-center revenue in FY2025; rack-scale systems (NVL72) are the product |
 | **AMD** | CPUs (EPYC, Ryzen) + GPU accelerators (Instinct) + gaming GPU | x86-64 (CPUs); RDNA/CDNA (GPUs) | Fabless — TSMC N5/N4/N3 | Chiplet-first: separate compute/IO dies; mix-and-match | Chiplet architecture IP; competitive CPU price/perf; EPYC server traction | Server CPUs (30%+ share), high-capacity inference (MI300X 192 GB) | Strongest merchant challenger: MI355X shipping, Helios racks and OpenAI 6 GW deal for 2026 |
 | **Intel** | CPUs (Xeon, Core Ultra) + GPU (Gaudi, Xe) + Foundry (IFS) | x86-64 | IDM + IFS (moving to foundry model) | Integrated: design + fab + package in-house; 18A new nodes | x86 backward compatibility; enterprise relationships; IFS process differentiation (if 18A delivers) | Enterprise/edge CPUs; legacy HPC; Gaudi AI accelerators | Restructuring; 18A shipping; Crescent Island inference GPU sampling 2H 2026; foundry customers unproven |
 | **ARM** | IP licensing (ISA + CPU cores) | ARMv8/v9 (AArch64) | No fabs — pure IP licensor | Disaggregated: ARM designs cores, licensees build SoCs | ISA ubiquity; 250B+ chips shipped; mobile optimization; efficiency | Mobile (total dominance); edge/MCU; growing in datacenter (Graviton, Grace, Apple M) | Strong via partners; Apple M-series leads ML inference/perf-per-watt |
@@ -392,7 +380,7 @@ See [Appendix B — Foundry Ecosystem](./appendix_b_foundry_ecosystem.md) for de
 | **Google (TPU)** | Internal AI accelerator (ASICs) | Custom (systolic arrays) | Fabless — TSMC | Systolic array + software co-design | Scale of training; TPU + JAX/XLA end-to-end; internal pricing | Hyperscale training (Gemini), cheap cloud inference | Very strong; Ironwood GA, TPU 8t/8i announced; selling TPUs to outside labs at scale |
 | **TSMC** | Pure-play foundry | N/A | Pure foundry | Specialization: only makes, never designs chips | Leading-edge process (N3/N2/A16); >90% advanced node market share | Manufactures for everyone | Enables all AI silicon; CoWoS packaging for HBM |
 
----
+<div class="lab" data-lab="bets"></div>
 
 ## Who Led When, and Why
 
@@ -427,7 +415,7 @@ See [Appendix B — Foundry Ecosystem](./appendix_b_foundry_ecosystem.md) for de
   <div class="timeline-item">
     <div class="timeline-year">2022–2024</div>
     <div class="timeline-title">Generative AI — NVIDIA's Dominance Peak</div>
-    <div class="timeline-desc">ChatGPT triggers hyperscaler GPU buying; H100 on allocation; NVIDIA market cap surpasses $3T (June 2024); AMD MI300X offers HBM-capacity alternative</div>
+    <div class="timeline-desc">ChatGPT triggers hyperscaler GPU buying; H100 on allocation; NVIDIA market cap surpasses <span class="usd">$</span>3T (June 2024); AMD MI300X offers HBM-capacity alternative</div>
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2025+</div>
@@ -436,8 +424,6 @@ See [Appendix B — Foundry Ecosystem](./appendix_b_foundry_ecosystem.md) for de
   </div>
 </div>
 </div>
-
----
 
 ## RISC-V: The Wildcard
 
@@ -450,8 +436,6 @@ See [Appendix B — Foundry Ecosystem](./appendix_b_foundry_ecosystem.md) for de
 - **Hidden everywhere**: NVIDIA replaced its proprietary GPU microcontrollers with RISC-V cores years ago and said in 2024 that it expected to ship around a billion RISC-V cores that year, inside its GPUs.
 
 RISC-V represents the most structurally threatening development to ARM's licensing model in two decades. It is not an imminent threat to NVIDIA (where the moat is CUDA, not the ISA), but it could reshape the edge AI and embedded processor landscape by 2028.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -504,13 +488,11 @@ The competitive dynamics described in this chapter directly determine the hardwa
 </div>
 </div>
 
----
-
 ## Key Takeaways
 
 - **Intel** pioneered the IDM (design + fab) model and x86 backward compatibility, creating a 30-year monopoly — then stumbled on 10nm process slippage, missed mobile, and missed AI, leaving the door open for TSMC-fabless competitors.
 - **AMD** survived near-death (2014) by betting on the **Zen microarchitecture** and **chiplet design** (separate compute + I/O dies at different nodes), then riding TSMC's process advantage to recover server CPU share and challenge NVIDIA for AI inference with the MI300X's 192 GB HBM capacity.
-- **NVIDIA** built a **CUDA software moat** on top of its GPU hardware, creating a flywheel where libraries, frameworks, developer familiarity, and hardware co-optimization compound continuously. The AI boom turned this moat into a $3T+ market cap; the moat is software-driven, not hardware-only.
+- **NVIDIA** built a **CUDA software moat** on top of its GPU hardware, creating a flywheel where libraries, frameworks, developer familiarity, and hardware co-optimization compound continuously. The AI boom turned this moat into a <span class="usd">$</span>3T+ market cap; the moat is software-driven, not hardware-only.
 - **ARM** licenses its ISA and CPU core IP to hundreds of companies, enabling total mobile dominance and a growing data-center presence (Graviton, Grace, Apple M-series) without manufacturing a single chip. Vertical integration by Apple using ARM ISA produced the best laptop/desktop performance-per-watt in the industry.
 - **TSMC** is the enabling infrastructure for the fabless model: ~90% of leading-edge semiconductor manufacturing is in Taiwan, creating geopolitical concentration risk and a strategic dependency for all major chip companies including Intel.
 - **RISC-V** is the open-ISA wildcard that threatens ARM's licensing model in edge/embedded, with credible datacenter ambitions emerging by 2025–2026.
@@ -548,17 +530,11 @@ The competitive dynamics described in this chapter directly determine the hardwa
 | Source | Author / Org, Year | Link | What this chapter takes from it |
 |---|---|---|---|
 | Intel 2025 Form 10-K and press releases | Intel, 2025–26 | [intc.com](https://www.intc.com/) | CEO change, US government stake, 18A ramp |
-| NVIDIA and Intel to develop AI infrastructure and personal computing products | NVIDIA, Sept 2025 | [nvidianews.nvidia.com/news/nvidia-and-intel-t…](https://nvidianews.nvidia.com/news/nvidia-and-intel-to-develop-ai-infrastructure-and-personal-computing-products) | $5B investment and product collaboration |
-| NVIDIA Fiscal 2025 results | NVIDIA, Feb 2025 | [nvidianews.nvidia.com/news/nvidia-announces-f…](https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2025) | $115B data-center revenue |
+| NVIDIA and Intel to develop AI infrastructure and personal computing products | NVIDIA, Sept 2025 | [nvidianews.nvidia.com/news/nvidia-and-intel-t…](https://nvidianews.nvidia.com/news/nvidia-and-intel-to-develop-ai-infrastructure-and-personal-computing-products) | <span class="usd">$</span>5B investment and product collaboration |
+| NVIDIA Fiscal 2025 results | NVIDIA, Feb 2025 | [nvidianews.nvidia.com/news/nvidia-announces-f…](https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2025) | <span class="usd">$</span>115B data-center revenue |
 | AMD and OpenAI strategic partnership | OpenAI / AMD, Oct 2025 | [openai.com/index/openai-amd-strategic-partner…](https://openai.com/index/openai-amd-strategic-partnership) | 6 GW starting with MI450 |
 | AMD completes acquisition of ZT Systems | AMD, Mar 2025 | [amd.com/en/newsroom/press-releases/2025-3-31-…](https://newsroom.amd.com/news/amd-completes-acquisition-of-zt-systems/) | Rack-scale design capability |
 | Anthropic to expand use of Google Cloud TPUs | Anthropic, Oct 2025 | [anthropic.com/news/expanding-our-use-of-googl…](https://www.anthropic.com/news/expanding-our-use-of-google-cloud-tpus-and-services) | Up to one million TPUs |
 | TSMC 2nm technology | TSMC | [tsmc.com/english/dedicatedFoundry/technology/…](https://www.tsmc.com/english/dedicatedFoundry/technology/logic/l_2nm) | N2 nanosheet node |
 | RVA23 Profile ratified | RISC-V International, Oct 2024 | [riscv.org](https://riscv.org/) | Server-class RISC-V software target |
 | Chips and Cheese: ISA doesn't matter (much) | Chips and Cheese, 2024 | [chipsandcheese.com/p/arm-or-x86-isa-doesnt-ma…](https://chipsandcheese.com/p/arm-or-x86-isa-doesnt-matter) | Arm vs x86 efficiency is mostly microarchitecture |
-
----
-
-**Next:** [Chapter 34 — Generational Improvements: Reading Hardware History](./34_generational_improvements.md) — We tabulate exactly how NVIDIA, AMD, Google and Apple silicon have evolved generation by generation.
-
-[← Back to Table of Contents](./README.md)

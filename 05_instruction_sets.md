@@ -1,18 +1,16 @@
 ---
-title: "Chapter 5 — Instruction Sets (ISAs)"
+title: "Instruction sets"
+tease: "the promise between software and silicon"
+dek: "The list of orders a processor promises to understand. The chip behind the promise may change every year. The promise does not."
+ten: "Every processor comes with a list of words it understands, such as add, load and jump. The people who write programs only use words from the list. The people who build chips may rebuild the inside completely, as long as the words still work. So a program from ten years ago can run on a chip from today."
+try: "Write a list of six orders a friend can follow blindfolded, such as step, turn left, stop. Guide them to the door using only those words."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 5 — Instruction Sets (ISAs)
 
 PyTorch's `torch.matmul` eventually becomes a stream of 1s and 0s that the CPU or GPU executes directly. Between your Python line and that binary stream are several translations — but the most fundamental boundary is the **Instruction Set Architecture (ISA)**: the contract between software and silicon that defines exactly which operations the processor promises to support, and in which binary encoding. Understanding this contract is what lets you reason about *why* AVX-512 gives a 2× to 8× speedup on CPU inference, *why* oneDNN chooses different code paths on different x86 chips, and *why* the GPU's "SIMT" execution model is the natural descendant of the CPU's "SIMD" extensions.
 
 This chapter builds from first principles — what an instruction actually is — up through the RISC/CISC divide, the major ISAs you encounter in practice, and the vector/SIMD extensions that are the CPU-side ancestors of GPU tensor cores. It ends by connecting every concept directly to the integers and floats your models are made of.
 
 > **The one-sentence version:** An ISA is the hardware/software contract — the list of operations, encodings, and rules a CPU promises to obey; the microarchitecture is the (replaceable) implementation that fulfills that promise.
-
----
 
 ## The ISA vs the Microarchitecture
 
@@ -45,8 +43,6 @@ These two terms are constantly confused. The distinction is critical.
 The payoff of this split: Intel can redesign every transistor in a new processor ("microarchitecture") without breaking any existing software, as long as it still faithfully executes x86-64 instructions ("ISA"). Conversely, AMD and Intel can both produce x86-64 chips — same ISA, completely different silicon.
 
 > **For model optimization:** when you compile a model with `torch.compile` or export to ONNX and then AOT-compile for x86, you target an ISA (including which extensions are present). The runtime can then pick the best microarchitecture-specific implementation.
-
----
 
 ## Anatomy of an Instruction
 
@@ -94,7 +90,7 @@ Registers are the processor's fastest storage — typically **64-bit general-pur
 
 Register access is ~1 cycle. An L1-cache hit takes ~4–5 cycles, an L2 hit ~12–16, and a DRAM access ~200–400. The ISA exposes registers; the microarchitecture may rename them internally (register renaming in out-of-order cores) to far more physical registers than the ISA requires.
 
----
+<div class="lab" data-lab="decode"></div>
 
 ## RISC vs CISC: Philosophy and Hardware Consequences
 
@@ -155,8 +151,6 @@ This means the "CISC vs RISC" distinction is today more of a **software ABI and 
 | Open-source ISA | No | No | **Yes** |
 | Primary ecosystem | PC, server | Mobile, Apple silicon, server | Embedded, growing datacenter |
 
----
-
 ## The Big ISAs Today
 
 ### x86-64 (Intel / AMD)
@@ -204,8 +198,6 @@ Why it matters for ML:
 - Already shipping: SiFive, Alibaba T-Head (C910/C920), StarFive JH7110, ESWIN EIC7700X; inside AI chips, RISC-V cores act as control processors in Tenstorrent's accelerators and Meta's MTIA
 - The **RVA23** application profile (ratified October 2024) makes the vector extension mandatory for application processors, so Linux distributions can finally target one RISC-V baseline with vectors
 - RISC-V V (vector) extension enables portable SIMD — same story as ARM SVE
-
----
 
 ## SIMD & Vector Extensions: The CPU Ancestor of GPU Parallelism
 
@@ -311,8 +303,6 @@ result = vnni_dot_product(a, b)
 print(f"64 INT8 dot-product result: {result} (int32 accumulator)")
 ```
 
----
-
 ## Scalar vs SIMD: A Concrete Python Analogy
 
 Here is the intuition for SIMD, expressed in NumPy terms (NumPy itself calls SIMD instructions under the hood):
@@ -352,8 +342,6 @@ The speedup is enormous because:
 2. The Python loop has interpreter overhead; NumPy eliminates it
 3. SIMD also enables better memory access patterns
 
----
-
 ## The Same Computation: x86-64 vs ARM64
 
 To see the ISA contrast concretely, here is a single float32 multiply-accumulate (the core of matmul) in both ISAs:
@@ -389,8 +377,6 @@ fmla z0.s, p0/m, z1.s, z2.s      ; z0 += z1 * z2  (predicated, all active lanes)
 
 The computation is identical; the encoding and addressing philosophy differ. The RISC ARM version is simpler per instruction — but needs more instructions for complex memory addressing.
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>x86, Arm (SME) and RISC-V vendors are all adding matrix instructions to general-purpose cores. If a CPU core can do a tile multiply, what is left that only a separate accelerator can offer: more of those units, more memory bandwidth, or something else? Keep your answer in mind for <a href="./14_cpus.html">Chapter 14</a>.</p>
@@ -412,8 +398,6 @@ Hardware stays simple (no out-of-order engine needed); the compiler takes on the
 - **Older AI accelerators** (some vision DSPs): still appear in edge NPUs
 
 VLIW is relevant to you because some DSPs and NPUs you'll target for edge inference (see [Chapter 18](./18_dsps.md)) use it, and their compilers expose this structure.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -476,8 +460,6 @@ print(f"\ntorch.backends.cpu.get_cpu_capability(): {torch.backends.cpu.get_cpu_c
 
 Knowing your CPU's SIMD capability lets you reason about whether oneDNN will use AVX-512 VNNI kernels for INT8 and how much speedup to expect from quantization on that box.
 
----
-
 ## Key Takeaways
 
 - An **ISA** is the hardware/software contract — the visible instruction set, encoding, and register file — while the **microarchitecture** is the implementation. The same ISA can be implemented by many microarchitectures (Intel vs AMD, all x86-64).
@@ -525,9 +507,3 @@ Knowing your CPU's SIMD capability lets you reason about whether oneDNN will use
 | RISC-V ratified specifications and profiles (RVA23) | RISC-V International, 2024 | [riscv.org/specifications/ratified](https://riscv.org/specifications/ratified/) | Base ISA, V extension, the RVA23 application profile |
 | uops.info: latency and throughput of x86 instructions | A. Abel, J. Reineke | [uops.info](https://uops.info) | FMA latency (4 cycles) and reciprocal throughput (0.5) |
 | A New Golden Age for Computer Architecture | J. Hennessy, D. Patterson, CACM 2019 | [doi.org/10.1145/3282307](https://doi.org/10.1145/3282307) | RISC vs CISC history; why open ISAs and domain-specific extensions matter |
-
----
-
-**Next:** [Chapter 6 — Languages & Nomenclature of the Stack](./06_languages_and_nomenclature.md) — We trace the full journey from Python down to transistors — assembly, Verilog, CUDA, Triton, and every layer in between.
-
-[← Back to Table of Contents](./README.md)

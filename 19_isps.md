@@ -1,18 +1,16 @@
 ---
-title: "Chapter 19 — ISPs (Image Signal Processors)"
+title: "ISPs"
+tease: "how a camera chip turns dots into a photograph"
+dek: "A sensor sees one colour per dot, with noise. A fixed line of steps makes a picture of it, many times a second."
+ten: "Each dot in a camera can see only one colour: red, green or blue. The other two are guessed from the neighbours. Then the picture is cleaned, brightened and given its colours. It all happens in a row, like a car on an assembly line, before you have taken your finger off the button."
+try: "Take a photo in a dark room and zoom in until you see single dots. Which parts look guessed?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 19 — ISPs (Image Signal Processors)
 
 Every image your phone's camera produces started as a stream of mostly-green raw numbers — chaotic, noisy, and colorless. Within 30–60 milliseconds those raw numbers became a vivid, sharp, color-correct photograph. Something did that work at real time, consuming under 200 mW, in a block about as wide as your thumbnail. That block is the **Image Signal Processor** (ISP).
 
 The ISP is the first piece of hardware your vision model's input ever touches. Long before a tensor reaches an NPU, the ISP has already decided what signal-to-noise ratio you get, what colors look like, how fine textures are rendered, and how much dynamic range is preserved. If you deploy vision AI on a camera-equipped device — and most edge AI is exactly that — understanding the ISP is not academic. It shapes your model's inputs, determines what preprocessing you can offload to silicon, and increasingly blurs the line between signal processing and neural inference.
 
 > **The one-sentence version:** An ISP is a dedicated fixed-function (and increasingly programmable) pipeline that converts raw camera sensor data into a processed image or video frame at real-time throughput, handling tasks — demosaicing, denoising, color correction, tone mapping — that would be far too expensive to run on a CPU or GPU within the power budget of a phone.
-
----
 
 ## The Raw Sensor: What the Camera Actually Gives You
 
@@ -41,7 +39,7 @@ The raw output — called a **Bayer RAW image** — is typically stored as:
 
 The raw file literally looks dark and greenish if you display it directly — the missing color channels and non-linear sensor response make it perceptually wrong. The ISP's job is to fix all of that, in order, at wire speed.
 
----
+<div class="lab" data-lab="bayer"></div>
 
 ## The Camera Pipeline: Stage by Stage
 
@@ -177,8 +175,6 @@ The processed image exits the ISP in one of several formats:
 
 The **NV12** format is the ISP↔NPU handshake in virtually every mobile SoC: Y plane (full resolution) followed by interleaved UV plane (half resolution). One 4K NV12 frame = $3840 \times 2160 \times 1.5 = 12.4$ MB.
 
----
-
 ## Why a Dedicated Block? Throughput and Power
 
 Why can't a CPU or GPU do this? Consider the throughput requirements:
@@ -200,8 +196,6 @@ The ISP achieves this by being **deeply pipelined and spatially parallel**:
 - Total ISP power: 100–300 mW at 4K@30 on a 5 nm SoC
 
 A GPU doing the same tasks would need 5–20× more power for the same throughput.
-
----
 
 ## Fixed-Function vs Programmable ISPs
 
@@ -237,40 +231,32 @@ Qualcomm pairs its **Spectra ISP** with the Hexagon DSP's vector units and the N
 
 Apple couples its ISP tightly with the Neural Engine (the "Photonic Engine" pipeline): learned processing runs early on uncompressed image data. Apple does not publish how much traffic avoids DRAM, but keeping frames in on-chip buffers between ISP and NPU is the main power lever in any such design.
 
----
-
 ## Where the ISP Lives in an SoC
 
 <div class="diagram">
 <div class="diagram-title">ISP in a Mobile SoC (Simplified)</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">📷</div>
     <div class="card-title">Camera Sensor(s)</div>
     <div class="card-desc">MIPI CSI-2 bus at 2–4 Gbps/lane; up to 4 lanes per camera</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🖼️</div>
     <div class="card-title">ISP Block</div>
     <div class="card-desc">BLC → demosaic → WB → NR → CCM → tone map → sharpen. 100–300 mW at 4K@30</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🧠</div>
     <div class="card-title">NPU / GPU</div>
     <div class="card-desc">Receives NV12/RGB from ISP via DMA or direct fabric; runs vision models</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">🎞️</div>
     <div class="card-title">Video Encoder</div>
     <div class="card-desc">H.265/AV1 HW encoder; operates in parallel with ISP on same frame</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">🗃️</div>
     <div class="card-title">DDR / LPDDR5</div>
     <div class="card-desc">Shared memory for frame buffers; ISP is one of the highest-BW consumers in the SoC</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">⚙️</div>
     <div class="card-title">On-chip Fabric</div>
     <div class="card-desc">AXI/NoC interconnect; ISP, NPU, encoder DMA controllers share bandwidth</div>
   </div>
@@ -282,8 +268,6 @@ The ISP is a **DMA master**: it pulls raw frames from a MIPI input buffer and pu
 $$\text{ISP BW} = 2 \times 3840 \times 2160 \times 1.5 \times 30 = 1.12\ \text{GB/s (read + write)}$$
 
 At 4K@60 with temporal NR (requiring a reference frame): ~3.5–4 GB/s — a significant fraction of LPDDR5's 77 GB/s total.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -324,8 +308,6 @@ Google's **HDR+** burst merging and Apple's **Smart HDR** and **Deep Fusion** (c
 </div>
 
 Recent phone pipelines (Google Tensor, Qualcomm's cognitive ISP, Apple's) also apply **different processing per semantic region**: segmentation masks computed on the NPU tell the ISP to treat sky, skin, hair and text differently, a direct ISP↔NPU feedback loop.
-
----
 
 ## RAW vs Processed Input for Vision Models
 
@@ -368,8 +350,6 @@ def load_nv12_as_rgb(nv12_buffer: bytes, H: int = 2160, W: int = 3840) -> torch.
     return torch.from_numpy(rgb)                        # shape: (3, 2160, 3840) float32
 ```
 
----
-
 ## Learned ISP: The Convergence of Signal Processing and AI
 
 The boundary between classical ISP and neural network is dissolving. Several ISP stages are now commonly replaced or augmented by small learned models:
@@ -385,8 +365,6 @@ The boundary between classical ISP and neural network is dissolving. Several ISP
 **Constraint:** these learned ISP stages run on an NPU at real-time video rates. At 4K@30 = 30 frames/second, you have **33 ms per frame** budget. A typical learned NR model with ~1M parameters at INT8 costs ~10M MACs/pixel × 8M pixels = 80G MACs/frame. At 10 TOPS (INT8 NPU), that is 8 ms — feasible, but it consumes most of a mid-tier NPU's budget.
 
 The trend for 2024–2026: **ISPs expose their internal buffers as NPU input/output interfaces**, letting vendors insert learned stages at any point in the pipeline — not just as a post-processing step, but inline between classical stages.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -421,8 +399,6 @@ If you build or deploy vision models on hardware with cameras, the ISP is your s
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -464,9 +440,3 @@ If you build or deploy vision models on hardware with cameras, the ISP is your s
 | Burst photography for high dynamic range and low-light imaging on mobile cameras (HDR+) | S. Hasinoff et al., SIGGRAPH Asia 2016 | [doi.org/10.1145/2980179.2980254](https://doi.org/10.1145/2980179.2980254) | Burst alignment and merging in a phone pipeline |
 | MIPI CSI-2 specification overview | MIPI Alliance | [mipi.org/specifications/csi-2](https://www.mipi.org/specifications/csi-2) | Camera serial interface lanes and data rates |
 | Learning to See in the Dark | C. Chen et al., CVPR 2018 | [arxiv.org/abs/1805.01934](https://arxiv.org/abs/1805.01934) | Learned RAW-to-RGB processing replacing the classical ISP |
-
----
-
-**Next:** [Chapter 20 — FPGAs](./20_fpgas.md) — We move to the other end of the flexibility spectrum: reconfigurable logic that you can rewire in software.
-
-[← Back to Table of Contents](./README.md)

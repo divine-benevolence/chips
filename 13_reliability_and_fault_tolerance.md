@@ -1,18 +1,16 @@
 ---
-title: "Chapter 13 — Reliability, Fault Tolerance & Robustness"
+title: "When bits flip"
+tease: "error codes, checkpoints, and the faults nobody notices"
+dek: "With thousands of chips running for weeks, something breaks every few hours. The art is to notice, and to lose little."
+ten: "Sometimes a tiny particle from space hits a chip and turns a 0 into a 1. It is rare. But if you have a mountain of chips working for a month, rare things happen every day. So the chip writes down a little extra, like a check number, and can tell that something changed, and often what it was before."
+try: "Write a row of eight zeros and ones, and add a ninth so that the number of ones is even. Let a friend secretly flip one. Can you tell that something changed? Can you tell which?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 13 — Reliability, Fault Tolerance & Robustness
 
 A modern GPU training cluster contains tens of thousands of chips, each containing billions of transistors, running at temperatures above 80°C for months at a time. The universe is constantly trying to corrupt that computation — cosmic rays from space, alpha particles from packaging materials, electromigration from constant current flow, thermal stress from repeated heating and cooling. In a cluster of 10,000 H100s, you should expect hardware faults not as exceptional events but as a routine operational reality.
 
 For ML practitioners, the implications are concrete: a training run that takes 30 days on 1,000 GPUs can be destroyed by a single bit flip in the wrong place at the wrong time — unless the system is designed to detect, correct, and recover from faults. This chapter explains the physics of hardware failure, the engineering mechanisms for tolerating it, and the specific decisions that matter when you're designing or running large-scale training.
 
 > **The one-sentence version:** Hardware faults are inevitable at scale; the difference between a successful 30-day training run and a corrupted waste of compute is whether your stack has the right combination of ECC memory, frequent checkpointing, anomaly detection, and redundancy — and understanding why these work requires knowing how bits actually get flipped.
-
----
 
 ## Why Chips Fail — A Taxonomy of Faults
 
@@ -70,8 +68,6 @@ So an unprotected 32 GB DIMM would see a soft error every ~5 months, and a serve
 
 All three mechanisms accelerate with temperature, which is why **keeping chips cool is a reliability requirement, not just a performance optimization.**
 
----
-
 ## ECC Memory: How Error Correction Works
 
 ### The Core Idea: Redundant Bits
@@ -122,7 +118,7 @@ If bit at position 7 (= 0111 binary) is flipped:
 
 **HBM ECC** is particularly important for GPUs. NVIDIA datacenter GPUs since Volta keep ECC on by default for HBM, L2, L1/shared memory and the register file, with no capacity cost for HBM (the check bits travel in dedicated sideband lanes), and newer generations combine it with on-die ECC in the HBM stack and row remapping for cells that keep failing.
 
----
+<div class="lab" data-lab="ecc"></div>
 
 ## RAS: Reliability, Availability, Serviceability
 
@@ -132,17 +128,14 @@ If bit at position 7 (= 0111 binary) is flipped:
 <div class="diagram-title">RAS Features</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">🛡️</div>
     <div class="card-title">Reliability</div>
     <div class="card-desc">ECC memory, lockstep cores, parity on buses and caches, redundant power supplies, end-to-end data protection. Prevent incorrect computation.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">⏱️</div>
     <div class="card-title">Availability</div>
     <div class="card-desc">Hot-swap components, RAID, spare rows in DRAM (post-package repair), live migration, graceful degradation. Keep the system running despite faults.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🔧</div>
     <div class="card-title">Serviceability</div>
     <div class="card-desc">Detailed error logging (MCELOG, MCA), remote management (BMC/IPMI), in-field diagnostics, BIST (built-in self-test). Identify and fix faults quickly.</div>
   </div>
@@ -158,8 +151,6 @@ nvidia-smi --query-gpu=ecc.errors.corrected.volatile.total,ecc.errors.uncorrecte
 ```
 
 A GPU with rapidly rising corrected ECC errors is typically an early warning sign of a memory cell degrading toward failure. NVIDIA's driver pages out memory rows with repeated CECC errors (post-package repair / DRAM row remapping) and retires pages with UECC errors, removing them from the allocatable pool.
-
----
 
 ## Silent Data Corruption: The Insidious Threat
 
@@ -182,8 +173,6 @@ A 10,000-GPU cluster performs on the order of $10^{23}$ FLOPs per day, so even a
 4. **Aging effects** (NBTI, HCI) that push timing margins to failure without triggering hard errors.
 
 **Hyperscaler response:** Google's 2021 paper ("Cores that don't count") described a systematic screening process: run compute-bound workloads that stress specific instruction patterns, compare outputs across multiple units, flag units that disagree. Meta (Dixit et al., 2021) described finding ~1 in 2,000 servers with mercurial DRAM that silently corrupts specific address patterns. The practical recommendation: **burn-in and validation testing** before deploying new hardware into training clusters, and **gradient/loss spike detection** during runs.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -208,8 +197,6 @@ DRAM arrays are manufactured with extra rows and columns beyond the nominal capa
 
 GPU dies ship with more shader multiprocessors (SMs) than the product specification requires. An RTX 4090 enables 128 of the 144 SMs on NVIDIA's AD102 die, and an H100 SXM enables 132 of GH100's 144. If up to 16 SMs are defective, the die still passes as a fully functional product — defective SMs are disabled via fusing. Dies with 128–143 functional SMs sell as 4090; dies with 100–127 functional SMs sell as lower-tier 4080/4070 variants. This **binning** dramatically improves yield and economics. See [Appendix A — How Chips Are Made](./appendix_a_how_chips_are_made.md) for the full yield/binning discussion.
 
----
-
 ## Thermal Throttling and Reliability
 
 Semiconductor reliability is a strong function of temperature. The **Arrhenius model** governs most wearout mechanisms:
@@ -230,8 +217,6 @@ H100 SXM5 temperature-performance profile (approximate):
 ```
 
 **For training runs:** a thermal throttle reduces throughput without causing a crash. You may not notice it unless you monitor `nvidia-smi dmon` or `nvml`. On air-cooled servers with poor airflow, GPU frequency can be 10–20% below rated spec throughout a run. The fix is proper cooling infrastructure — direct liquid cooling (DLC) is increasingly standard for 700 W GPUs.
-
----
 
 ## Checkpointing as Fault Tolerance
 
@@ -254,8 +239,6 @@ A 30-day run should expect approximately $30 \times 24 / 20 = 36$ individual GPU
 
 Real numbers are worse than this textbook estimate. Meta's Llama 3 405B pre-training run on 16,384 H100s saw **466 job interruptions in 54 days**, 419 of them unexpected (about one every three hours). Roughly 78 % were hardware: faulty GPUs (30 % of unexpected interruptions) and HBM3 failures (17 %) led the list, followed by software bugs, network links and host machines. Despite that, automated detection and restart kept effective training time above 90 %.
 
----
-
 ## Python: Hamming SECDED Encode/Decode + FIT Rate Estimation
 
 ```python
@@ -264,19 +247,18 @@ from typing import Tuple
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Part 1: Hamming SECDED on an 8-bit (1-byte) data word
-# We use an [12,8] SECDED code: 8 data bits + 3 Hamming parity bits + 1 overall parity
-# Extended to a 12-bit codeword for clarity.
+# 8 data bits + 4 Hamming parity bits + 1 overall parity bit = a 13-bit codeword.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def hamming_encode_8bit(data: int) -> int:
     """
-    Encode an 8-bit data word into a 12-bit SECDED Hamming codeword.
+    Encode an 8-bit data word into a 13-bit SECDED Hamming codeword.
     
     Bit positions 1-indexed. Parity bits at positions 1,2,4,8 (powers of 2).
     Data bits d1..d8 placed at positions 3,5,6,7,9,10,11,12.
-    Position 0 (msb of our 12-bit word, pos index 12) is overall parity.
+    The overall parity bit is stored on top of them, as bit 12.
     
-    Returns: 12-bit integer (bit 11 is pos 12, bit 0 is pos 1)
+    Returns: 13-bit integer (bit 0 is position 1, bit 11 is position 12)
     """
     assert 0 <= data < 256, "Data must be 8-bit (0-255)"
     
@@ -300,9 +282,7 @@ def hamming_encode_8bit(data: int) -> int:
     # p8 (pos 8 = c[7]): covers positions 8,9,10,11,12 → indices 7,8,9,10,11
     c[7] = c[7] ^ c[8] ^ c[9] ^ c[10] ^ c[11]
     
-    # Overall parity (SECDED extension): XOR of all bits → stored at position 0
-    # We'll prepend it as bit 12 of the codeword (index 11 already used; use a 13th slot)
-    # For simplicity, encode as a 13-bit word: bit 12 = overall parity
+    # Overall parity (SECDED extension): XOR of the 12 bits, stored as bit 12
     overall_parity = 0
     for bit in c:
         overall_parity ^= bit
@@ -379,7 +359,6 @@ cw_2bit = cw ^ (1 << 5) ^ (1 << 7)
 decoded, status = hamming_decode_8bit(cw_2bit)
 print(f"2-bit error: decoded={decoded:08b}={decoded}, status={status}")
 # Should be UECC — double error detected but not corrected
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Part 2: Expected bit flips over a large training run given a FIT rate
@@ -471,8 +450,6 @@ print_fit_estimate(r3, "1024× H100, 30-day run, NO ECC")
 
 At the lab rate of 1 FIT/Mbit: without ECC, ~470 silent corruptions over 30 days across 1,024 GPUs; with ECC, ~470 corrected transparently and ~0.0005 uncorrectable (one UECC event per ~2,000 such runs). Field error rates are higher and dominated by failing parts, which ECC also catches and reports. **ECC is non-negotiable for serious training.**
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -497,8 +474,6 @@ At the lab rate of 1 FIT/Mbit: without ECC, ~470 silent corruptions over 30 days
 **Detection beats hoping for robustness:** no model architecture reliably tolerates corrupted weights or gradients. Practical defenses are monitoring (loss and gradient-norm spikes, NaN/Inf checks), checksums on checkpoints, and periodically re-running a known batch on each GPU to catch mercurial hardware.
 
 **Thermal management:** GPU frequency throttling under poor cooling is a silent performance bug. Monitoring junction temperature and ensuring adequate cooling (liquid cooling for 700 W+ GPUs) prevents both reduced throughput and accelerated wearout.
-
----
 
 ## Key Takeaways
 
@@ -547,9 +522,3 @@ At the lab rate of 1 FIT/Mbit: without ECC, ~470 silent corruptions over 30 days
 | The Llama 3 Herd of Models (Sec. 3.3.4, reliability) | Llama Team, Meta, 2024 | [arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783) | 466 interruptions in 54 days on 16K H100s, failure breakdown |
 | JESD89 Measurement and Reporting of Alpha Particle and Terrestrial Cosmic Ray-Induced Soft Errors | JEDEC | [jedec.org/standards-documents/docs/jesd-89a](https://www.jedec.org/standards-documents/docs/jesd-89a) | Reference neutron flux and SER test methods |
 | A First Order Approximation to the Optimum Checkpoint Interval | J. W. Young, CACM 1974 | [doi.org/10.1145/361147.361115](https://doi.org/10.1145/361147.361115) | Optimal checkpoint interval √(2·C·MTBF) |
-
----
-
-**Next:** [Chapter 14 — CPUs](./14_cpus.md) — We examine out-of-order superscalar cores, deep pipelines, and cache hierarchies — and understand when and why CPUs remain relevant for ML workloads.
-
-[← Back to Table of Contents](./README.md)

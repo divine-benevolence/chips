@@ -1,18 +1,16 @@
 ---
-title: "Chapter 16 — TPUs & Systolic Arrays"
+title: "TPUs and systolic arrays"
+tease: "numbers that march through a grid"
+dek: "Hold the weights still and let the data march past them. Each number is fetched once and used hundreds of times."
+ten: "Think of people passing buckets of water to a fire. Nobody runs to the river, everyone only turns to the next person. In a TPU, numbers are passed from hand to hand through a big square of tiny calculators. Each one multiplies, adds and passes on. The river is visited once, and the bucket is used by everybody."
+try: "With coins on a chessboard, move every coin one square right on each clap. How many claps until the first coin has met every column?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 16 — TPUs & Systolic Arrays
 
 If you have ever wondered why Google can train Gemini on thousands of chips simultaneously without the network becoming the bottleneck, the answer is the **systolic array** — a 50-year-old idea that Google quietly turned into one of the most influential hardware architectures in AI history. The Tensor Processing Unit (TPU) is, at its heart, a very large, very careful implementation of that idea, wrapped in custom memory, interconnect, and a compiler that controls everything.
 
 This chapter starts from first principles: why systolic arrays are so efficient for matrix multiplication, how data flows through a grid of MAC cells, and what that means for compute density. We then trace the full history of the Google TPU from the original inference-only TPUv1 in 2015 through the Trillium (v6) pods of 2024, paying careful attention to the numbers — TFLOP/s, memory bandwidth, interconnect bandwidth — that determine whether a model trains efficiently or wastes cycles.
 
 > **The one-sentence version:** A systolic array is a 2-D grid of multiply-accumulate (MAC) units where weights sit still and activations/partial sums rhythmically pump through, so O(N²) multiply-accumulates happen with only O(N) memory reads — that extreme data-reuse ratio is why matrix math on a TPU is so efficient.
-
----
 
 ## Matrix Multiplication Is the Bottleneck
 
@@ -27,8 +25,6 @@ The naive way to compute a GEMM is to stream matrix rows and columns from memory
 > **Arithmetic intensity of a naive GEMM:** Loading A costs $M \times K \times \text{bytes/element}$; loading B costs $K \times N \times \text{bytes/element}$; storing C costs $M \times N \times \text{bytes/element}$. For large square matrices ($M=K=N=n$) in BF16 (2 bytes), total I/O = $4n^2$ bytes, total FLOPs = $2n^3$, so arithmetic intensity = $n/2$. At $n = 1024$, that is 512 FLOP/byte — solidly in the compute-bound region. But the naive implementation doesn't achieve this; it re-reads tiles unnecessarily.
 
 The systolic array is the hardware answer to maximizing data reuse.
-
----
 
 ## The Systolic Array: First Principles
 
@@ -127,8 +123,6 @@ A GPU SIMT thread doing a dot product has to re-fetch both operands from shared 
 </div>
 </div>
 
----
-
 ## NumPy Simulation of a Systolic Array
 
 The following simulation makes the step-by-step data flow concrete. It is intentionally simple — a software model, not cycle-accurate RTL — but it reveals *exactly* what happens each cycle.
@@ -184,8 +178,6 @@ print("Max error:", np.max(np.abs(C_systolic - C_ref)))   # should be ~0
 
 On real hardware the "loop over cycle" is the clock, the "loop over n" is the N parallel MAC units in each row, and the `acc[m, n]` is a physical register inside cell (m, n). The weights in B are pre-loaded (via DMA from HBM) and stay resident while many tiles of A stream through — reuse across the M dimension as well.
 
----
-
 Step through the same idea interactively. This lab uses the output-stationary variant (each cell keeps its partial sum), which makes the diagonal wavefront easiest to see; the MXU holds weights stationary instead, with identical timing skew.
 
 <div class="lab" data-lab="systolic"><noscript><div class="lab-noscript">The systolic array lab needs JavaScript.</div></noscript></div>
@@ -194,8 +186,6 @@ Step through the same idea interactively. This lab uses the output-stationary va
 <span class="callout-title">Ponder</span>
 <p>Trillium quadrupled the MAC count by moving from 128×128 to 256×256 arrays. A 256-wide array needs 256-wide tiles to stay full and takes ~510 cycles to fill and drain. For which layers of a modern model (attention heads of dimension 128, MoE experts with few tokens each, decode at small batch) does that trade start to hurt?</p>
 </div>
-
----
 
 ## The bf16 Datatype: Google's Contribution
 
@@ -237,8 +227,6 @@ bf = fp32_to_bf16_bits(x)
 print(f"FP32: {x:.6f}  →  BF16 approx: {bf16_to_fp32(bf):.6f}")
 # FP32: 3.141590  →  BF16 approx: 3.140625  (error < 0.05%)
 ```
-
----
 
 ## Google TPU: History and Architecture
 
@@ -313,8 +301,6 @@ For the first time Google split a generation into two chips:
 
 Both add native FP4 to the MXU and use Arm-based Axion CPUs as hosts. The split mirrors the industry's: training wants bandwidth between chips; decode wants memory capacity and bandwidth per chip.
 
----
-
 ## TPU Generations at a Glance
 
 | Generation | Year | Peak per chip | HBM | HBM BW | ICI per chip | New formats |
@@ -331,8 +317,6 @@ Both add native FP4 to the MXU and use Arm-based Axion CPUs as hosts. The split 
 | TPU 8i | 2026 (announced) | 10.1 PFLOP/s FP4 | 288 GB HBM3e | ~8,600 GB/s | Boardfly | FP4 |
 
 Sources: Google's TPU papers and Cloud TPU documentation; TPU 8 figures are Google's announcement values. Compare with GPUs in the [Accelerator Atlas](./atlas.md).
-
----
 
 ## The TPU Pod and Inter-Chip Interconnect (ICI)
 
@@ -361,8 +345,6 @@ The ICI is a **dedicated, high-bandwidth, low-latency** network on the same subs
 - **All-reduce efficiency:** The torus topology allows ring-based all-reduce with near-linear bandwidth scaling, which is why data-parallel training across thousands of chips is efficient — unlike CPU-based parameter servers with PCIe bottlenecks.
 
 > **For model optimization:** this ICI design makes model-parallel sharding across a slice of a TPU pod relatively cheap compared with crossing a GPU cluster's scale-out network, which is why JAX/XLA programs on TPUs routinely shard tensors across dozens of chips with `jax.sharding`. The torus does favour nearest-neighbour patterns: all-to-all traffic (mixture-of-experts routing) is costlier, which is part of why TPU 8i moved away from it.
-
----
 
 ## The XLA Compiler and Static Shapes
 
@@ -416,8 +398,6 @@ print(C.shape, C.dtype)  # (4096, 4096) bfloat16
 
 > **Practical implication:** When you see `jax.jit` or `tf.function(jit_compile=True)`, you are submitting to XLA's pipeline. The "first step is slow" problem in JAX training loops is XLA compilation. The payoff is that every subsequent step runs the fully-optimized, statically-scheduled binary — with zero Python overhead.
 
----
-
 ## The Full TPU Chip Architecture
 
 Beyond the MXU, a TPU chip contains several functional units that handle the ops a neural network needs beyond matmul:
@@ -426,32 +406,26 @@ Beyond the MXU, a TPU chip contains several functional units that handle the ops
 <div class="diagram-title">TPU Chip Architecture (v3/v4 style)</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">⚙️</div>
     <div class="card-title">MXU (Matrix Multiply Unit)</div>
     <div class="card-desc">128×128 (v2–v5) or 256×256 (Trillium onward) systolic array; bf16 in → FP32 accumulate; ~34 TFLOP/s per 128×128 MXU at ~1 GHz</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">📐</div>
     <div class="card-title">Vector Processing Unit (VPU)</div>
     <div class="card-desc">128-lane SIMD; element-wise ops: softmax, GELU, layer norm, ReLU, reductions</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">🔢</div>
     <div class="card-title">Scalar Unit</div>
     <div class="card-desc">Control flow, loop counters, address arithmetic; feeds the MXU scheduler</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">💾</div>
     <div class="card-title">Unified Buffer (SRAM)</div>
     <div class="card-desc">Tens of MiB of scratchpad SRAM (vector memory), plus a 128 MiB CMEM on v4; holds activations and MXU outputs between layers</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">🧠</div>
     <div class="card-title">HBM (High-Bandwidth Memory)</div>
     <div class="card-desc">16–288 GB per chip; weights, KV cache, optimizer states</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">🔗</div>
     <div class="card-title">ICI (Inter-Chip Interconnect)</div>
     <div class="card-desc">2D/3D torus links; all-reduce without CPU; hundreds to thousands of chips</div>
   </div>
@@ -468,8 +442,6 @@ The **Unified Buffer** is the scratchpad SRAM that XLA tiles into. A typical wor
 
 This double-buffering hides HBM latency behind MXU compute — critical to sustaining near-peak TFLOP/s.
 
----
-
 ## Systolic Arrays Everywhere
 
 While this chapter focuses on TPUs, the systolic concept appears throughout modern AI hardware:
@@ -481,8 +453,6 @@ While this chapter focuses on TPUs, the systolic concept appears throughout mode
 - **Groq LPU:** not systolic in the classic sense but closely related: a compiler-scheduled, deterministic pipeline in which data streams across functional slices, including a large matrix unit, with no caches or dynamic scheduling.
 
 The systolic array's efficiency at dense GEMM is so high that almost every purpose-built AI accelerator includes one. The differences are in size, supported dtypes, surrounding memory hierarchy, and how the compiler fills it.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -497,8 +467,6 @@ Understanding TPU architecture converts several mysterious constraints into clea
 **4. The MXU roofline is different from a GPU.** The ridge point is chip-specific: TPU v5e 197 TFLOP/s ÷ 819 GB/s ≈ 240 FLOP/byte, Trillium ≈ 560, Ironwood (FP8) ≈ 626. Small batch sizes (e.g., batch-1 autoregressive decode) have low arithmetic intensity and leave the MXU nearly idle. **Large-batch training is where TPUs shine; single-stream decode is bandwidth-limited, which is what TPU 8i's large SRAM and HBM target.**
 
 **5. Collectives across ICI are cheap.** Gradient all-reduces and sharded-tensor collectives run directly over the chip-to-chip links, with no CPUs, NICs or switches in the path, and XLA schedules them to overlap with compute. That is why data- and model-parallel scaling across a pod slice is comparatively easy.
-
----
 
 ## Key Takeaways
 
@@ -548,9 +516,3 @@ Understanding TPU architecture converts several mysterious constraints into clea
 | Cloud TPU system architecture (v5e, v5p, v6e) | Google Cloud | [cloud.google.com/tpu/docs/system-architecture…](https://cloud.google.com/tpu/docs/system-architecture-tpu-vm) | Per-chip compute, HBM and ICI figures |
 | Ironwood: The first Google TPU for the age of inference | Google, 2025 | [blog.google/products/google-cloud/ironwood-tp…](https://blog.google/products/google-cloud/ironwood-tpu-age-of-inference/) | Ironwood FP8 compute, 192 GB HBM3e, 9,216-chip pods |
 | TPU 8t and TPU 8i technical deep dive | Google Cloud, 2026 | [cloud.google.com/blog/products/compute/tpu-8t…](https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive) | Eighth-generation training/inference split |
-
----
-
-**Next:** [Chapter 17 — NPUs & Edge AI Accelerators](./17_npus_and_edge_ai.md) — We leave the data center and look at how AI inference is squeezed into a smartphone, a microcontroller, and an always-on sensor at milliwatt power budgets.
-
-[← Back to Table of Contents](./README.md)

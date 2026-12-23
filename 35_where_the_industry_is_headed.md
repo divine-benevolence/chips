@@ -1,18 +1,16 @@
 ---
-title: "Chapter 35 — Where the Industry Is Headed"
+title: "What comes next"
+tease: "stacking, light, and memory that calculates"
+dek: "Transistors no longer get much better by themselves. The next gains come from stacking, from light, and from moving less."
+ten: "For fifty years people made the switches smaller. Now they are only a few dozen atoms wide, and it gets hard. So builders do what cities do when the land runs out: they build upwards. They also try sending light instead of electricity, and doing sums right where the numbers are stored."
+try: "Build the largest house you can from 20 bricks on a base of four. Then without the limit. What did going up cost you?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 35 — Where the Industry Is Headed
 
 The previous two chapters told the story of who the players are and how performance has grown. This chapter asks the harder question: **what happens next, and what does it mean for how you build, optimize, and deploy models?** The answer requires confronting a structural constraint that runs through every trend in this guide: we are running out of the free performance gains that defined the first five decades of computing, and the responses to that shortage — chiplets, 3D stacking, new memory fabrics, co-packaged optics, analog compute, and architectural specialization — will reshape the hardware landscape more fundamentally than any individual GPU generation.
 
 The unifying insight of this chapter is one sentence that appears in multiple forms throughout the guide: **the binding constraint is data movement, not arithmetic.** Moving bits through a chip, through a package, across a board, between nodes, or off and onto memory costs energy orders of magnitude greater than performing an arithmetic operation on those bits. Every frontier technology described here is, at root, an attempt to either eliminate data movement, shorten it, or make it cheaper per bit.
 
 > **The one-sentence version:** Post-Moore hardware progress comes from smarter integration (chiplets, 3D stacking, CXL disaggregation), cheaper data movement (co-packaged optics, in-memory compute), and specialization — not from transistors getting faster, and the ML practitioner who understands this will make better infrastructure and model-design choices.
-
----
 
 ## The End of Easy Scaling
 
@@ -22,7 +20,7 @@ From 1965 to ~2005, the semiconductor industry operated under a remarkable combi
 
 Two constraints killed it:
 1. **Dennard scaling collapsed** (~2005): voltage can't drop further without leakage dominance; power density rises; clocks stalled at 3–5 GHz ([Chapter 1](./01_what_is_a_chip.md)).
-2. **Moore's Law is slowing** (~2018–present): transistor density still grows, but at 2nm and below, cost (an EUV scanner is ~$200M, a High-NA scanner ~$380M, a leading-edge fab $20B+) and physics (tunneling, contact resistance, variability) constrain each step. Node names are now marketing labels; logic density still improves ~1.15–1.6× per node, but SRAM and analog barely shrink, and cost per transistor has stopped falling.
+2. **Moore's Law is slowing** (~2018–present): transistor density still grows, but at 2nm and below, cost (an EUV scanner is ~<span class="usd">$</span>200M, a High-NA scanner ~<span class="usd">$</span>380M, a leading-edge fab <span class="usd">$</span>20B+) and physics (tunneling, contact resistance, variability) constrain each step. Node names are now marketing labels; logic density still improves ~1.15–1.6× per node, but SRAM and analog barely shrink, and cost per transistor has stopped falling.
 
 <div class="diagram">
 <div class="diagram-title">From Easy Scaling to Hard-Won Gains</div>
@@ -52,8 +50,6 @@ Two constraints killed it:
 
 The industry's response to the end of easy scaling is a portfolio of approaches — no single silver bullet — and they operate on different timescales, readiness levels, and workload fit.
 
----
-
 ## Chiplets and Heterogeneous Integration
 
 ### The Chiplet Model
@@ -75,8 +71,6 @@ The missing piece for heterogeneous chiplet integration has been a **standard di
 | UCIe 3.0 (2025) | 48 and 64 GT/s | ~2× UCIe 1.x | as above | Higher-speed 2D links |
 
 UCIe standardization enables a **chiplet marketplace**: a company designs a memory controller chiplet, a PCIe chiplet, or an AI accelerator chiplet, and it can be combined with any compatible compute die. This is happening now — Marvell, Broadcom, and AMD have announced UCIe-compatible chiplets for custom AI accelerator programs.
-
----
 
 ## Advanced Packaging: 2.5D, 3D, and CoWoS
 
@@ -118,8 +112,6 @@ See [Appendix E — Packaging & Integration](./appendix_e_packaging.md) for deep
 
 The near-term trajectory (2025–2028): CoWoS interposers have grown from ~2,500 mm² (H100, about three reticles) to ~3.3 reticles for Blackwell, and TSMC is planning 5.5- and 9-reticle versions to accommodate more HBM stacks and larger multi-die compute complexes. TSMC's "System on Wafer" (SoW) concepts push this further toward wafer-scale integration for the highest-end systems.
 
----
-
 ## HBM4 and Memory Beyond
 
 HBM3e (deployed in H200, MI325X, B200) is approaching the bandwidth-density ceiling of the current physical interface. **HBM4**, in volume production since early 2026, is the most significant HBM architectural change since HBM2:
@@ -137,8 +129,6 @@ HBM3e (deployed in H200, MI325X, B200) is approaching the bandwidth-density ceil
 HBM4's doubled bus width requires changes to both the DRAM stack and the logic die interface — it is a co-designed specification, not just a DRAM improvement. NVIDIA's Rubin and AMD's MI450/MI455X are the first accelerators built on it (2026). For the first time the base die can be made on a logic process (TSMC N12/N3-class), so GPU vendors can place custom logic under the DRAM stack; HBM4E follows in 2027.
 
 Further out: **compute-in-memory DRAM** (Samsung HBM-PIM, SK Hynix AiM) places simple processing elements inside the HBM stack, allowing matrix-vector operations at the memory's bandwidth rather than requiring data to traverse the HBM interface to the GPU's ALUs. Samsung reported roughly 2× performance and large energy savings for memory-bound kernels in its HBM-PIM trials; none has yet reached a mainstream GPU product. Full in-memory compute is discussed in a later section.
-
----
 
 ## CXL Memory Pooling and Disaggregation
 
@@ -166,8 +156,6 @@ The core idea is powerful: instead of each GPU having its own fixed HBM allocati
 CXL Type 3 memory expanders from Samsung, SK hynix and Micron have shipped since 2024, and Intel Xeon 6 and AMD EPYC 9005 servers support them. The bandwidth of a CXL link (~64 GB/s per direction at PCIe 5.0 ×16) is roughly 100× lower than a modern GPU's HBM, so CXL memory is not a replacement for HBM bandwidth but a **capacity tier** for data that is touched rarely: idle sessions' KV caches, prefix caches, embedding tables, checkpoints and optimizer state being offloaded.
 
 For ML inference the practical win is **KV-cache tiering**: keep active sequences' KV in HBM, park paused conversations and shared prefixes in host or CXL memory, and page them back in a few milliseconds instead of recomputing the prefill. Model weights do *not* belong there: decode reads every weight every step, and at CXL bandwidth a 405B model would generate a token every few seconds. NVIDIA's own answer to the same need is a different link: Grace's NVLink-C2C reaches CPU memory at 900 GB/s.
-
----
 
 ## Co-Packaged Optics and Silicon Photonics
 
@@ -207,7 +195,7 @@ See [Appendix C — Photonics](./appendix_c_photonics.md) for silicon photonics 
 
 For ML practitioners: CPO primarily matters for **multi-rack and inter-datacenter training clusters**. The bandwidth wall between nodes (typically 400–800 Gb/s, i.e. 50–100 GB/s, of InfiniBand or Ethernet per GPU vs 900–1,800 GB/s of NVLink within a node) is the binding constraint for distributed training at scale. CPO can increase inter-node bandwidth by 5–10× while reducing power — which would dramatically change the economics of pipeline parallelism vs tensor parallelism ([Chapter 28](./28_multi_gpu_and_distributed_training.md)).
 
----
+<div class="lab" data-lab="less"></div>
 
 ## In-Memory and Analog Compute
 
@@ -236,8 +224,6 @@ Every compute device described in this guide is a **von Neumann machine**: compu
 
 **Practicality timeline for ML practitioners**: Digital PIM (HBM-PIM style) is commercially available now and useful for bandwidth-limited inference. Analog CIM at useful precision and scale is a 5–10 year horizon for mainstream deployment, with 2–3 products at the edge AI scale available today (Mythic's 25 TOPS analog inference chip).
 
----
-
 ## Wafer-Scale Computing
 
 **Cerebras Systems** built the largest chip ever manufactured: the **Wafer Scale Engine 3 (WSE-3)**, shipped 2024. It is a single die spanning an entire 300mm silicon wafer — approximately 46,225 mm² (vs 815 mm² for H100). Key specs:
@@ -253,9 +239,7 @@ Every compute device described in this guide is a **von Neumann machine**: compu
 
 The key insight is **on-chip SRAM bandwidth**: 44 GB of SRAM spread across the wafer delivers ~21 PB/s, about 6,000× an H100's HBM bandwidth. 44 GB holds ~20B parameters at FP16, so Cerebras serves larger models by pipelining layers across several wafers (and, for training, streams weights in from external MemoryX servers). For whatever fits in SRAM, the memory wall essentially disappears, which is why Cerebras and Groq lead single-stream token rates. Cerebras went public in May 2026.
 
-The tradeoffs: extreme NRE cost (a wafer is ~$20,000+ to manufacture, most of it wasted on defects without the redundancy/yield tricks Cerebras employs), limited supply, and a software stack that requires rewriting models in Cerebras's custom toolchain. For training large language models, Cerebras reports significant speed advantages per system, but total cost of ownership versus a NVIDIA cluster depends strongly on workload.
-
----
+The tradeoffs: extreme NRE cost (a wafer is ~<span class="usd">$</span>20,000+ to manufacture, most of it wasted on defects without the redundancy/yield tricks Cerebras employs), limited supply, and a software stack that requires rewriting models in Cerebras's custom toolchain. For training large language models, Cerebras reports significant speed advantages per system, but total cost of ownership versus a NVIDIA cluster depends strongly on workload.
 
 ## Neuromorphic and Spiking Neural Networks
 
@@ -267,8 +251,6 @@ The fundamental challenge: **training SNNs with backpropagation is hard.** The s
 - Research exploration of sparse-temporal computation
 
 A direct path from modern transformer LLMs to neuromorphic hardware does not exist today. Neuromorphic is a long-horizon bet on whether the ML community finds model architectures that exploit event-driven sparsity — possible but not certain.
-
----
 
 ## Optical Computing
 
@@ -287,8 +269,6 @@ The practical engineering challenges are severe:
 
 **Realistic timeline**: Optical interconnects (already deployed in co-packaged optics) are a 2025–2028 mainstream technology. Optical matrix compute for AI workloads is 10–20 years from commercial practicality at useful precision and scale. Lightmatter's Passage photonic interconnect chip (2024) is a real product for chip-to-chip optical communication — this is the near-term foothold.
 
----
-
 ## Quantum Computing: Tempered Expectations
 
 Quantum computing receives outsized coverage in general technology media and occasionally in AI circles. The correct framing for ML practitioners:
@@ -300,8 +280,6 @@ Quantum computing receives outsized coverage in general technology media and occ
 **Current state (2026)**: Google's Willow chip (Dec 2024) demonstrated 105 qubits with below-threshold error correction, and in 2025 Google reported a verifiable speed-up on a physics simulation task ("Quantum Echoes"). IBM, with 1,000+ qubit systems already built, targets a fault-tolerant machine (Starling) around 2029. But "quantum advantage" for practically relevant (non-synthetic benchmark) problems remains undemonstrated for machine learning.
 
 **Honest timeline**: quantum advantage for ML training or inference optimization: **unlikely in the 5-year horizon**; speculative in the 10-year horizon. The energy efficiency of quantum hardware for optimization problems may become relevant for hyperparameter search or certain combinatorial ML subproblems in the 2035+ horizon.
-
----
 
 ## RISC-V and Open Hardware Momentum
 
@@ -316,8 +294,6 @@ RISC-V's trajectory (introduced in [Chapter 33](./33_design_paradigm_wars.md)) i
 For AI specifically: **RISC-V vector extension (RVV)** enables SIMD/matrix operations in a standard ISA, allowing custom AI accelerators to use RISC-V as the host/control processor (avoiding ARM royalties) while the accelerator matrix engine handles compute. This architecture is increasingly common in edge AI chips from Chinese vendors.
 
 The RISC-V threat to the incumbent ISA landscape is real but gradual. The missing piece remains the software ecosystem: GCC/LLVM RISC-V support is excellent, but the equivalent of CUDA or CoreML-quality acceleration stacks on RISC-V are 3–5 years from maturity for mainstream ML workloads.
-
----
 
 ## Energy and Sustainability as the Binding Constraint
 
@@ -335,8 +311,6 @@ This is not an abstract sustainability concern — it is a **binding engineering
 2. **Performance-per-watt competition**: the metric that determines data-center profitability is not TFLOP/s but **TFLOP/s per watt** (or tokens/joule for inference). For inference that becomes tokens per joule, where the newest accelerators running FP4 lead and each generation's gain comes as much from datatypes as from silicon.
 3. **Memory bottleneck amplified**: moving data consumes energy; the convergence of bandwidth costs and power budgets doubly penalizes memory-intensive operations.
 4. **Low-precision dividend**: FP8 and FP4 reduce switching energy ($E \approx \tfrac{1}{2}CV_{dd}^2$, fewer capacitance switching) in addition to reducing bandwidth — the precision lever is simultaneously a compute, memory, and energy optimization.
-
----
 
 ## Industry Roadmap: 2025–2030
 
@@ -371,8 +345,6 @@ This is not an abstract sustainability concern — it is a **binding engineering
 </div>
 </div>
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>Every bet in this chapter attacks the cost of moving data. Pick the one you think arrives in your own workload first (HBM4, CPO, CXL tiers, SRAM-first decode chips or in-memory compute), and name the single number that would tell you it has arrived.</p>
@@ -391,8 +363,6 @@ This creates a **hardware lottery** risk: silicon bets placed today (3–5 year 
 
 > **The winning strategy over uncertain architecture horizons is to improve the axes that help regardless of model type: memory bandwidth, memory capacity, and interconnect bandwidth. These are universal constraints across all neural network inference and training patterns — only the degree of sensitivity changes.**
 
----
-
 ## Specialization Trend: Custom Silicon at Scale
 
 The most important structural trend in the AI hardware industry outside of NVIDIA's dominance is **hyperscaler custom silicon**:
@@ -408,8 +378,6 @@ The most important structural trend in the AI hardware industry outside of NVIDI
 
 The hyperscalers' motivation is straightforward: at 100,000+ GPU scale, a 10% efficiency improvement from hardware-software co-design saves hundreds of millions of dollars per year. NVIDIA captures most of this economic surplus today; custom silicon lets hyperscalers recapture it. Each of these chips runs a **proprietary software compiler** (Google XLA, AWS NeuronSDK, etc.) — further fragmenting the ML hardware ecosystem.
 
----
-
 ## Why This Matters for Model Optimization (3–5 Year View)
 
 Translating the above into actionable guidance:
@@ -422,7 +390,7 @@ Translating the above into actionable guidance:
 
 **Co-design deepens.** The line between model architecture and hardware will continue to blur. The GPU's 2:4 structured sparsity format ([Chapter 26](./26_sparsity_hardware_view.md)) required model training that accommodated it; FP8 training required modified loss scaling and gradient handling. As HBM4, CXL memory pooling, and in-memory compute mature, the models and systems that take advantage will be co-designed from the start — not retrofitted.
 
-**Energy per inference, not peak TFLOP/s, is the business metric that matters.** A model deployed at 100M users × 50 requests/day × 1,000 tokens ≈ $5 \times 10^{12}$ tokens/day. At ~5,000 tokens/second per H100, that is about 280,000 GPU-hours a day — roughly 11,600 GPUs running around the clock, ~$830,000 a day at $3 per GPU-hour. A 2× improvement in tokens/watt reduces electricity costs and hardware footprint proportionately. This is why FP8/FP4, speculative decoding, attention sparsity, and KV cache compression ([Chapter 29](./29_memory_hierarchy_in_action.md)) all directly impact business case.
+**Energy per inference, not peak TFLOP/s, is the business metric that matters.** A model deployed at 100M users × 50 requests/day × 1,000 tokens ≈ $5 \times 10^{12}$ tokens/day. At ~5,000 tokens/second per H100, that is about 280,000 GPU-hours a day — roughly 11,600 GPUs running around the clock, ~<span class="usd">$</span>830,000 a day at <span class="usd">$</span>3 per GPU-hour. A 2× improvement in tokens/watt reduces electricity costs and hardware footprint proportionately. This is why FP8/FP4, speculative decoding, attention sparsity, and KV cache compression ([Chapter 29](./29_memory_hierarchy_in_action.md)) all directly impact business case.
 
 <div class="diagram">
 <div class="diagram-title">The Recurring Theme: Data Movement Is the Bottleneck</div>
@@ -435,8 +403,6 @@ Translating the above into actionable guidance:
   <div class="layer teal">All address the same root constraint: moving data costs more than computing on it</div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -490,9 +456,3 @@ Translating the above into actionable guidance:
 | An analog-AI chip for energy-efficient speech recognition and transcription | Ambrogio et al., Nature 2023 | [doi.org/10.1038/s41586-023-06337-5](https://doi.org/10.1038/s41586-023-06337-5) | IBM phase-change in-memory compute |
 | The Hardware Lottery | Hooker, 2020 | [arxiv.org/abs/2009.06489](https://arxiv.org/abs/2009.06489) | Specialization risk |
 | Quantum error correction below the surface code threshold | Google Quantum AI, Nature 2024 | [doi.org/10.1038/s41586-024-08449-y](https://doi.org/10.1038/s41586-024-08449-y) | Willow below-threshold result |
-
----
-
-**Next:** [Appendix A — How Chips Are Made](./appendix_a_how_chips_are_made.md) — A step-by-step walk through fabrication, from sand to EUV lithography, etch, doping, packaging and yield: the manufacturing story under every chip in this guide.
-
-[← Back to Table of Contents](./README.md)

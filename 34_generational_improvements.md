@@ -1,18 +1,16 @@
 ---
-title: "Chapter 34 — Generational Improvements: Reading Hardware History"
+title: "Reading a new generation"
+tease: "which part of “four times faster” is for you?"
+dek: "A new chip is faster for six different reasons. Only the ones that touch your bottleneck will reach you."
+ten: "The new shoes make you jump higher, run faster and slide better, says the box. But if you play chess, none of it helps. New chips are like that. The box says four times faster. You have to ask: faster at what? And is that what I do?"
+try: "Find an advert that says “up to”. Write down what would have to be true for you to get the whole “up to”."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 34 — Generational Improvements: Reading Hardware History
 
 Every GPU generation announcement comes with a table of numbers: TFLOP/s, GB/s, GB, TDP, process node. Most practitioners read these tables superficially — "it's 2× faster" — and miss the more interesting story underneath: **which levers actually moved, and what that tells you about the next generation and about your workload.** A 3× TFLOP/s increase might come from more dies (doesn't help memory-bound code), from lower precision support (only helps if your loss curve tolerates it), or from doubled HBM bandwidth (helps nearly everything). These are not equivalent.
 
 This chapter gives you the tools to read hardware history like an analyst rather than a consumer. We will walk through the complete generational tables for NVIDIA datacenter GPUs, Google TPUs, AMD Instinct, Apple Silicon, and HBM memory generations — then derive the underlying improvement rates, decompose one real generational step, and write code that visualizes the trends. The repeated finding: **compute throughput has outpaced memory bandwidth by roughly 3–4× over the past decade**, which is the hardware-level reason the memory wall ([Chapter 11](./11_memory_wall_and_bandwidth.md)) keeps getting worse.
 
 > **The one-sentence version:** Each hardware generation combines multiple improvement levers — process shrink, architectural changes, new precision support, more memory, and faster interconnects — and you can only benefit from levers that align with your workload's actual bottleneck.
-
----
 
 ## The Six Levers of Generational Improvement
 
@@ -63,7 +61,7 @@ Process node still matters, but it contributes a fraction of total performance g
 - ~1.0× from clocks (both are TSMC 4N-class; there was no real node shrink)
 - Combined: 1.1 × 2 × 1.0 ≈ 2.2×. Count the new FP4 format and the headline becomes 9,000 / 1,979 ≈ 4.5×, which is the number most marketing uses
 
----
+<div class="lab" data-lab="levers"></div>
 
 ## NVIDIA Datacenter GPU Family History
 
@@ -145,8 +143,6 @@ print(roofline_gain(989, 989, 3.35, 4.8, workload_ai=5))
 
 The output from the third example explains the entire H200 product rationale: for memory-bandwidth-bound inference (token generation in LLMs), the H200 with HBM3e delivers meaningful gains while the TFLOP/s are unchanged — because bandwidth, not compute, was the bottleneck.
 
----
-
 ## Google TPU Family History
 
 Google's TPU ([Chapter 16](./16_tpus_and_systolic_arrays.md)) follows a different philosophy: a **systolic array** custom ASIC optimized for matrix multiply, not a general-purpose programmable GPU. This specialization delivers exceptional utilization rates on transformer workloads at the cost of flexibility.
@@ -169,8 +165,6 @@ Key observations:
 - The **ICI (Inter-Chip Interconnect)** is Google's answer to NVLink: proprietary, ultra-high-bandwidth optical/electrical fabric for TPU pod-scale (thousands of chips). This is why JAX on TPU achieves near-linear scaling at scales NVIDIA only matches with NVLink-connected DGX pods.
 - v5e is a **cost-optimized** design (reduced memory, lower BW) — evidence that Google segments its hardware for training-at-scale (v5p) vs inference and experimentation (v5e), and in 2026 it made the split explicit with separate TPU 8t and TPU 8i chips; an approach every hyperscaler now copies.
 
----
-
 ## AMD Instinct Family History
 
 AMD's GPU compute line has tracked TSMC process nodes closely, with the MI300X representing a fundamental packaging architecture change.
@@ -190,8 +184,6 @@ Key observations:
 - **MI300X architecture**: 8 accelerator compute dies (XCDs) stacked on 4 I/O dies (IODs), assembled on a single package with TSVs. The memory-die separation allows each HBM stack to connect to a dedicated MID, which then connects to all GPU dies over the internal fabric. This is a **packaging architecture** innovation, not just a process improvement.
 - The jump from MI250X (128 GB) to MI300X (192 GB) to MI325X (256 GB) is a **pure HBM lever**: more HBM stacks per package, or HBM3e stacks with greater per-stack capacity (32 GB per stack in MI325X vs 24 GB).
 - **ROCm software gap**: despite competitive hardware specs, MI300X adoption has been constrained by ROCm maturity. ROCm 6.x (2024) significantly closed the gap for PyTorch workloads; vLLM MI300X support shipped in 2024. The hardware is there; the software ecosystem is catching up on a 2–3 year lag.
-
----
 
 ## Apple Silicon Family History
 
@@ -215,8 +207,6 @@ Key observations:
 - **Neural Engine (ANE)**: dedicated matmul hardware for INT8/INT16; throughput has grown from 11 TOPS (M1) to 38 TOPS (M4). With M5, Apple also put matrix "neural accelerators" inside every GPU core, a sign that the GPU, not the ANE, is where large-model inference on a Mac now runs. The ANE runs CoreML workloads; for PyTorch, the GPU backend (MPS) is used instead, which delivers better flexibility.
 - **ML inference sweet spot**: M2 Ultra (192 GB) and M3 Ultra (up to 512 GB) can hold Llama-3 70B at FP16 in memory and serve tokens entirely from unified memory bandwidth (~800 GB/s), achieving throughputs competitive with H100 for batch-1 inference — and doing so at ~215W vs H100's 700W.
 
----
-
 ## HBM Generation History
 
 HBM (High Bandwidth Memory) is the stacked DRAM technology that enables AI GPU memory bandwidth. Each generation increases both per-stack bandwidth and per-stack capacity through wider bus widths, higher data rates, and taller stacks.
@@ -236,8 +226,6 @@ Key observations:
 - HBM3 doubled bandwidth partly through channel count doubling (8→16), not just speed
 - **HBM4** (volume 2026) doubles the bus width per stack to 2,048 bits and the channel count to 32 — the most dramatic structural change since HBM1. At shipping data rates it delivers ~2–2.8 TB/s per stack, and its base die can now be made on a logic process, so GPU vendors can put custom logic under the DRAM
 - TSMC's **CoWoS** (Chip-on-Wafer-on-Substrate) interposer packaging is required to place HBM dies adjacent to GPU dies; CoWoS capacity has been a real supply constraint for H100/B200 production ([Appendix E](./appendix_e_packaging.md))
-
----
 
 ## Visualizing the Trends: Compute vs Bandwidth
 
@@ -302,8 +290,6 @@ Counting the new formats (B200 FP4 = 9,000 TFLOP/s): 38×
 
 > The compute-to-bandwidth ridge point on the H100 is ~295 FLOPs/byte. Any workload with arithmetic intensity below this number is **memory-bandwidth-bound**, not compute-bound. For LLM token generation (autoregressive decode), the arithmetic intensity of a single-token step is approximately $2 \cdot P / M$ where $P$ is parameter count and $M$ is memory bytes accessed — typically **< 10 FLOPs/byte**, far below the ridge. This is why more TFLOP/s does not linearly help LLM inference.
 
----
-
 ## Cross-Vendor Memory Bandwidth Comparison
 
 For memory-bound workloads (which includes nearly all LLM inference), memory bandwidth is the primary determinant of throughput. Here is a cross-vendor comparison as of late 2026 (dense BF16 ridge points; FP8 and FP4 ridges are 2× and 4–7× higher):
@@ -323,8 +309,6 @@ For memory-bound workloads (which includes nearly all LLM inference), memory ban
 
 > The Apple M-series ridge point (~34 FLOPs/B on the M2 Ultra GPU) is an order of magnitude lower than a data-center GPU's, but batch-1 decode (1–4 FLOPs/B) is still well below it, so a quantized Llama model is **memory-bound on Apple Silicon too**: tokens/s tracks memory bandwidth and bytes per weight, exactly as on an H100. Where the low ridge shows up is **prefill**: long prompts become compute-bound quickly, which is why time-to-first-token on a Mac is slow even when generation speed is good.
 
----
-
 ## Decomposing a Generational Step: H100 → B200
 
 To make the improvement analysis concrete, here is a decomposition of the H100 → B200 FP8 TFLOP/s gain:
@@ -340,8 +324,6 @@ Decomposed:
 - **Combined**: 1.1 × 2.0 × 1.0 ≈ **2.2×** at the same precision, matching the 2.3× in the datasheets; the FP4 datapath doubles it again.
 
 This decomposition reveals that the B200's gain is primarily **architectural and die-count driven**, not process-node driven. We are now in an era where process scaling contributes a minority of generational performance improvement — a structural shift from the Dennard era.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -361,8 +343,6 @@ Understanding the levers tells you which generational upgrades actually benefit 
 **The precision lever is the most reliable:** Every time a new dtype is supported (INT8, FP8, FP4), you can capture it without new hardware. Going from BF16 to FP8 on H100 gives ~2× compute throughput on the same chip — but only if your model can tolerate it ([Chapter 24](./24_datatypes_and_silicon.md), [Chapter 25](./25_quantization_hardware_view.md), [Chapter 30](./30_datatypes_drive_optimization_choices.md)).
 
 **"FLOPs went 5× but my decode didn't" — explained:** If your workload's arithmetic intensity is below the ridge point (likely for all autoregressive generation), TFLOP/s improvements deliver sub-linear speedups. The gain is entirely bounded by bandwidth growth, which has run at about half the rate of compute growth (doubling every ~28 months versus ~14). This is the memory wall in practice, not theory.
-
----
 
 ## Key Takeaways
 
@@ -413,9 +393,3 @@ Understanding the levers tells you which generational upgrades actually benefit 
 | JEDEC HBM4 standard (JESD270-4) | JEDEC, Apr 2025 | [jedec.org/news/pressreleases/jedec-and-indust…](https://www.jedec.org/news/pressreleases/jedec-and-industry-leaders-collaborate-release-jesd270-4-hbm4-standard) | 2,048-bit interface, 32 channels |
 | Apple M3 Ultra / M5 announcements | Apple, 2025 | [apple.com/newsroom](https://www.apple.com/newsroom/) | Unified memory capacity and bandwidth |
 | AI and Memory Wall | Gholami et al., 2024 | [arxiv.org/abs/2403.14123](https://arxiv.org/abs/2403.14123) | Compute vs bandwidth growth rates |
-
----
-
-**Next:** [Chapter 35 — Where the Industry Is Headed](./35_where_the_industry_is_headed.md) — We look beyond current roadmaps to the structural shifts (chiplets, CXL memory, co-packaged optics, in-memory compute and the end of easy scaling) that will reshape ML hardware over the next decade.
-
-[← Back to Table of Contents](./README.md)

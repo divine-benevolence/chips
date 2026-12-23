@@ -1,18 +1,16 @@
 ---
-title: "Chapter 18 — DSPs (Digital Signal Processors)"
+title: "DSPs"
+tease: "sound and signals, exactly on time"
+dek: "Made for endless streams such as sound and radio, where being late by a millisecond is the same as being wrong."
+ten: "Your headphones listen to the noise around you and play the opposite, so that it goes quiet. They must answer at once, thousands of times a second, and never be late. A DSP is a chip for such work: not very clever, perfectly on time, and content with a tiny battery."
+try: "Clap along with a song. Now clap half a second late. Being right but late sounds wrong, doesn’t it?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 18 — DSPs (Digital Signal Processors)
 
 Before there were NPUs, before there were GPU tensor cores, before "AI accelerator" was a job title, there was the **digital signal processor** — a chip designed from the ground up to do one thing brilliantly: consume an endless stream of numbers, apply a repeating mathematical transform, and produce an output stream in real time, every cycle, without ever missing a sample. DSPs power the microphone in your earbuds, the radio in your phone, the radar in your car, the sonar in a submarine, and the wake-word detector that has been listening for "Hey [voice assistant]" since the moment you plugged in your device.
 
 The DSP's design philosophy — single-cycle multiply-accumulate, deterministic latency, fixed-point arithmetic, SIMD with circular addressing — is the direct ancestor of every NPU discussed in the previous chapter. Understanding the DSP's architecture explains not only why it exists as a separate chip from the CPU, but also why "quantization" in neural networks is really just the AI industry rediscovering what signal processing engineers figured out in the 1970s.
 
 > **The one-sentence version:** A DSP is a fixed-point SIMD processor with a single-cycle MAC, VLIW instruction issue, hardware-circular memory addressing, and saturating arithmetic — all tuned for real-time repetitive numerical transforms at milliwatt power with deterministic, zero-jitter latency.
-
----
 
 ## What Makes a DSP Different from a CPU?
 
@@ -51,8 +49,6 @@ A DSP starts from the opposite assumption: **the algorithm is known, the data ar
   </div>
 </div>
 </div>
-
----
 
 ## Core DSP Architectural Hallmarks
 
@@ -233,8 +229,6 @@ print(f"Q15 result: {r_q15} → float: {r_q15 / 32768:.5f}")   # → 0.37500
 
 **The connection to neural-network quantization:** INT8 quantization in a neural network is exactly Q-format fixed-point with a learned scale factor per layer or per channel. When you call `torch.quantize_per_tensor(x, scale=0.1, zero_point=0, dtype=torch.qint8)`, you are creating a Q-format representation. DSP engineers have been doing this since the 1970s — the AI hardware boom rediscovered it with per-channel and per-group granularity.
 
----
-
 ## FIR Filter: The DSP Hello World
 
 A finite impulse response (FIR) filter is the canonical DSP algorithm — and an excellent proxy for understanding convolution in neural networks. Given input samples $x[n]$ and filter coefficients $h[k]$ ($k = 0, \ldots, N-1$):
@@ -294,7 +288,7 @@ print(f"Input  std: {x_noisy.std():.1f}   Output std: {y_filtered.std():.1f}")
 
 At 1.2 GHz and 32 MACs/cycle: **~38 GMAC/s ≈ 77 GOPS INT16** per core, on a power budget of about a watt per core: tiny next to an NPU, but deterministic, programmable in C, and good at the FFTs and filters that NPUs handle badly.
 
----
+<div class="lab" data-lab="fir"></div>
 
 ## Example Real-World DSPs
 
@@ -363,8 +357,6 @@ Cadence sells these as configurable IP, so clock rates, MAC counts and power dep
 
 The **HiFi 4** added INT8 NN operations, making it capable of running small keyword-spotting models (CRNN, RNN-T stub) at the 10–15 mW power level required for always-on earbuds. The trade-off: HiFi is word-oriented (processes 32-bit audio samples), not image-oriented — it is slower at INT8 image convolution than an NPU MAC array but vastly lower power.
 
----
-
 ## DSP vs CPU vs NPU: A Comparison Table
 
 | Trait | CPU (Cortex-A78) | DSP (TI C66x) | NPU (Apple ANE, M4) |
@@ -378,8 +370,6 @@ The **HiFi 4** added INT8 NN operations, making it capable of running small keyw
 | Best workload | General / irregular | Streaming signal processing | Dense NN inference (matmul) |
 | Programmability | C/C++, any OS | C/DSP intrinsics, RTOS | Core ML only |
 | Typical location | SoC application CPU | SoC modem/audio/sensor | SoC AI cluster |
-
----
 
 ## DSP Workloads Relevant to AI/ML
 
@@ -418,8 +408,6 @@ The 3-D FFT maps naturally to the DSP's efficient FFT support (bit-reversed addr
 
 Active noise cancellation (ANC) in earbuds runs a **feedback/feedforward FIR+IIR filter system** with coefficients updated thousands of times per second via adaptive filtering algorithms (LMS, RLS). This requires sustained, single-cycle MAC execution — the HiFi DSP is the standard choice for sub-20 mW ANC.
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>Radar, audio and baseband pipelines still run on DSPs because they are dominated by FFTs, filters and bit-level coding, not matmuls. As "learned" replacements (neural CFAR, neural codecs, neural receivers) arrive, which parts would you move to the NPU, and which would you keep on a deterministic DSP for certification and latency reasons?</p>
@@ -451,8 +439,6 @@ The modern approach: **DSP + NPU as co-processors**, not competitors. In a Snapd
 - The **boundary** between what runs on HVX vs HTP is determined by the QNN compiler, based on arithmetic intensity and layer type.
 
 This is identical to the observation in [Chapter 17 — NPUs & Edge AI](./17_npus_and_edge_ai.md): many "NPUs" are really enhanced DSPs, and many "DSPs" now run NN inference. The distinction is one of emphasis and origin, not a sharp architectural line.
-
----
 
 ## The Fixed-Point Heritage and Neural Network Quantization
 
@@ -524,8 +510,6 @@ print(f"Max relative error: {rel_error:.4%}")
 # Typical: < 1% relative error — matches INT8 PTQ accuracy in neural nets
 ```
 
----
-
 ## Why This Matters for Model Optimization
 
 **1. Always-on models must target DSP/MCU, not NPU.** For keyword spotting, anomaly detection, and sensor-triggered inference running 24/7 on battery, the DSP or MCU (Cortex-M + Ethos-U55) provides 10–100× better power efficiency than a full NPU. Use TFLite Micro or Arm Vela; quantize to INT8; keep models under 100 KB.
@@ -537,8 +521,6 @@ print(f"Max relative error: {rel_error:.4%}")
 **4. The accumulator width matters.** When you quantize a model to INT8 and run it on a DSP or NPU, the accumulator is INT32 (32 bits). This means you can accumulate up to $2^{31} / 127^2 pprox 133{,}000$ worst-case INT8 products before the accumulator overflows — far more than any practical layer depth. INT32 accumulators provide the safety margin that makes INT8 quantized inference reliable. Awareness of this lets you reason about whether intermediate rescaling (requantization) is necessary inside a layer.
 
 **5. DSPs and NPUs will share your SoC.** On Snapdragon, Dimensity, and Renesas RZ/V devices, the DSP and NPU are on the same die and share the same LPDDR bus. A heavily-loaded DSP (audio processing) stealing bandwidth from LPDDR can reduce NPU effective throughput by 10–20%. Profile total SoC memory bandwidth, not just NPU TOPS, when benchmarking end-to-end inference pipelines.
-
----
 
 ## Key Takeaways
 
@@ -581,9 +563,3 @@ print(f"Max relative error: {rel_error:.4%}")
 | Understanding Digital Signal Processing, 3rd ed. | R. Lyons, 2010 | [pearson.com/en-us/subject-catalog/p/understan…](https://www.pearson.com/en-us/subject-catalog/p/understanding-digital-signal-processing/P200000003383) | FIR, FFT and fixed-point arithmetic |
 | Cadence Tensilica HiFi DSPs | Cadence | [cadence.com/en_US/home/tools/silicon-solution…](https://www.cadence.com/en_US/home/tools/silicon-solutions/compute-ip/hifi-dsps.html) | HiFi family positioning and NN extensions |
 | TDA4VM Jacinto processor data sheet | Texas Instruments | [ti.com/product/TDA4VM](https://www.ti.com/product/TDA4VM) | C7x DSP + MMA, 8 TOPS |
-
----
-
-**Next:** [Chapter 19 — ISPs](./19_isps.md) — We look at the Image Signal Processor — the dedicated pipeline that transforms raw sensor photons into the clean RGB frames your neural network actually sees.
-
-[← Back to Table of Contents](./README.md)

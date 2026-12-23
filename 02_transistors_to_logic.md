@@ -1,18 +1,16 @@
 ---
-title: "Chapter 2 — Transistors to Logic"
+title: "From switches to arithmetic"
+tease: "gates, adders, and the multiply-add that every model runs on"
+dek: "Pairs of switches make gates. Gates make adders. Adders make multipliers. And multiply-then-add is what neural networks do all day."
+ten: "With a few switches you can build a box that says yes only when both its friends say yes. With a few of those boxes you can add two small numbers. With many adders you can multiply. It is like building with bricks: small brick, wall, house, city. Nobody has to think about bricks when they plan the city."
+try: "Add 5 and 6 using only ones and zeros: 101 plus 110. Start at the right. When you get one plus one, write 0 and carry 1."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 2 — Transistors to Logic
 
 [Chapter 1](./01_what_is_a_chip.md) established that a chip is billions of voltage-controlled switches. This chapter answers the next question: **how does flipping switches perform mathematics?** You'll see how to build every logic gate from CMOS transistor pairs, how gates compose into the adder — the fundamental arithmetic primitive — and how adders assemble into the Arithmetic Logic Unit (ALU) that lives at the heart of every processor. By the end you'll know exactly what happens, at the transistor level, when your GPU executes a multiply-accumulate.
 
 That multiply-accumulate — the MAC — is not an accident of hardware design. It is the *atom* of every matrix multiplication, every convolution, every attention score. A modern tensor core is nothing more exotic than thousands of MACs pipelined tightly together. Understanding the MAC from first principles explains why hardware accelerators are shaped the way they are, and why changing numeric precision from FP32 to INT8 yields the speedups it does.
 
 > **The one-sentence version:** Logic gates, built from CMOS pairs, compose into adders; adders compose into multipliers and ALUs; and a Multiply-Accumulate unit (MAC) built from those pieces is the single instruction that underlies every neural-network computation on every chip ever built for AI.
-
----
 
 ## Boolean Algebra: The Language of Switches
 
@@ -23,7 +21,7 @@ Three primitive operations are sufficient to express every Boolean function:
 | Operation | Symbol | Spoken | Rule |
 |-----------|--------|--------|------|
 | AND | $A \cdot B$ or `A & B` | "A and B" | Output 1 only if *both* inputs are 1 |
-| OR | $A + B$ or `A \| B` | "A or B" | Output 1 if *either* input is 1 |
+| OR | $A + B$ or <code>A &#124; B</code> | "A or B" | Output 1 if *either* input is 1 |
 | NOT | $\overline{A}$ or `~A` | "not A" | Output is the opposite of input |
 
 **De Morgan's laws** are the most useful algebraic identity you'll use when reading hardware datasheets and HDL:
@@ -142,7 +140,7 @@ for a in (0,1):
 
 XOR is particularly important — you'll see it again immediately, because XOR implements 1-bit addition.
 
----
+<div class="lab" data-lab="gates"></div>
 
 ## Combinational Logic: Gates That Compute
 
@@ -256,8 +254,6 @@ The ripple-carry bottleneck inspired **carry-lookahead**: pre-compute whether ea
 
 Modern chips use 64-bit integer adders with carry-lookahead or parallel-prefix topologies (Kogge-Stone, Brent-Kung, Han-Carlson) that resolve all 64 carries in about log₂64 = 6 prefix levels. The whole adder settles in roughly **100 ps** at a 5 nm-class node, which is why a 5 GHz CPU core can feed one add's result into the next in a single 200 ps cycle.
 
----
-
 ## The ALU: Composition of Adders and Logic
 
 The **Arithmetic Logic Unit (ALU)** is the circuit that performs arithmetic (add, subtract, compare) and logic (AND, OR, XOR, NOT, shift) operations. It is the computational core of every processor.
@@ -294,8 +290,6 @@ print(alu(20, 7, 'sub', width=8))   # 13 ✓
 ```
 
 The key insight: **subtraction is addition with the two's complement**. The adder circuit does not change; only the input is modified. Chapter 3 explains why two's complement makes this work so elegantly.
-
----
 
 ## Sequential Logic: Adding Memory
 
@@ -341,8 +335,6 @@ A **register** is simply N D flip-flops clocked together, storing N bits as one 
 
 A **register file** is an array of M registers with addressing logic (decoders + MUXes) to read/write any register by index. A 32-register 64-bit register file (typical in an in-order RISC CPU, see [Chapter 5](./05_instruction_sets.md)) stores 32 × 64 = 2,048 bits = 256 bytes total.
 
----
-
 ## The Clock and Edge-Triggering
 
 <div class="diagram">
@@ -381,8 +373,6 @@ $$f_{\text{max}} = \frac{1}{t_{\text{critical path}} + t_{\text{setup}} + t_{\te
 A 3 GHz chip has a clock period of 333 ps. If the critical path is 280 ps and setup + skew consume 40 ps, there is 13 ps of slack. This is why **timing closure** — ensuring every critical path is short enough — is one of the central challenges in chip design ([Chapter 31](./31_chip_design_flow.md)).
 
 > Lowering the supply voltage makes every gate slower, so the critical path gets longer and the clock must come down with it. In exchange, switching energy falls with $V^2$. This is the basis of DVFS (Dynamic Voltage-Frequency Scaling) — a technique used by every modern inference accelerator to hit the right power/performance point.
-
----
 
 ## From Adder to MAC: The Workhorse of Neural Networks
 
@@ -452,8 +442,6 @@ That matches NVIDIA's datasheet number, and the FP8 rate (1,979 TFLOPS) is exact
 
 This headline number is just thousands of the full-adder circuits you just built, running at GHz speeds.
 
----
-
 ## A Complete Python Simulation
 
 Here is everything composed end-to-end: from individual NAND gates through an 8-bit adder, multiplier, and MAC:
@@ -514,8 +502,6 @@ got = dot(va, vb)
 print(f"dot product: expected={expected}, gate-level={got}, match={expected==got}")
 ```
 
----
-
 ## Why This Matters for Model Optimization
 
 Every matrix multiplication and convolution in your model ultimately decomposes into dot products, and every dot product decomposes into MACs. This single insight drives a large fraction of hardware design choices:
@@ -566,8 +552,6 @@ Every matrix multiplication and convolution in your model ultimately decomposes 
 <p>BF16 and INT8 need multipliers of about the same size, yet INT8 tensor throughput is usually quoted at twice BF16's. Where does the other half of the BF16 cost go? (Hint: think about what has to happen to the exponents before two floating-point products can be added.)</p>
 </div>
 
----
-
 ## Key Takeaways
 
 - **Boolean algebra** (AND/OR/NOT, De Morgan) is the language of transistor networks; CMOS NAND gates are the natural, minimal, universal primitive.
@@ -615,9 +599,3 @@ Every matrix multiplication and convolution in your model ultimately decomposes 
 | A Suggestion for a Fast Multiplier | C. S. Wallace, IEEE TEC 1964 | [doi.org/10.1109/PGEC.1964.263830](https://doi.org/10.1109/PGEC.1964.263830) | Carry-save reduction trees for partial products |
 | A Signed Binary Multiplication Technique | A. D. Booth, 1951 | [doi.org/10.1093/qjmam/4.2.236](https://doi.org/10.1093/qjmam/4.2.236) | Booth recoding: halving the partial products |
 | NVIDIA H100 Tensor Core GPU Architecture | NVIDIA, 2022 | [resources.nvidia.com/en-us-tensor-core/gtc22-…](https://resources.nvidia.com/en-us-tensor-core/gtc22-whitepaper-hopper) | Tensor Core count, per-clock FMA rate, 989 TFLOPS dense BF16 |
-
----
-
-**Next:** [Chapter 3 — Number Representation](./03_number_representation.md) — We examine the bit patterns that flow through these adders and MACs — from unsigned integers to two's complement, fixed-point, and IEEE-754 floating point.
-
-[← Back to Table of Contents](./README.md)

@@ -1,10 +1,10 @@
 ---
-title: "Chapter 4 — Anatomy of a Processor"
+title: "Inside a processor"
+tease: "fetch, decode, do, write back, and overlap it all"
+dek: "A processor reads an order, works out what it means, does it and writes the answer down. Then it learns to overlap those steps."
+ten: "A processor is a cook with a very long list of tiny orders. Read an order, find out what it says, do it, put the result on the shelf. One cook would be slow. So there are several cooks in a line: while one is stirring, the next is already reading. Every order takes just as long, but dishes come out much faster."
+try: "Wash, dry and put away six plates alone, one whole plate at a time. Then do it with two friends in a line. Time both."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 4 — Anatomy of a Processor
 
 You now have all the raw ingredients: transistors that switch, gates that compute logic, adders and multipliers that do arithmetic ([Chapter 2](./02_transistors_to_logic.md)), and number representations that map bit patterns to mathematical values ([Chapter 3](./03_number_representation.md)). This chapter assembles those pieces into something that can *run a program* — a **processor**, or CPU core.
 
@@ -12,15 +12,11 @@ Understanding the processor's anatomy — the program counter, register file, AL
 
 > **The one-sentence version:** A processor is a state machine that repeatedly reads an instruction from memory, decodes it, performs the specified operation on registers using the ALU, and writes the result back — and pipelining allows multiple instructions to be in flight at once so the hardware is never idle.
 
----
-
 ## The Stored-Program Computer
 
 Before the stored-program model (circa 1945, independently by von Neumann, Eckert, Mauchly, and others), programs were *wired in* — you changed a computation by rewiring the machine. The insight was simple and transformative: **store the program in the same memory as the data**, encoded as numbers. Then the processor just needs to be told where in memory to start reading.
 
 This gave rise to the **fetch–decode–execute** loop — a program is nothing more than a list of numbered instructions, and the CPU executes them by reading each one, figuring out what it means, and carrying it out. The **program counter (PC)** holds the address of the next instruction to fetch.
-
----
 
 ## Von Neumann vs Harvard Architecture
 
@@ -51,8 +47,6 @@ This gave rise to the **fetch–decode–execute** loop — a program is nothing
 </div>
 
 Modern "von Neumann" processors use a **modified Harvard** architecture in practice: physically, instruction and data caches are separate (Harvard-style) so both can be read in parallel; logically, they map to the same address space (von Neumann-style). The L1 instruction cache (L1-I) and L1 data cache (L1-D) are separate; L2 and beyond unify them. You'll see this when we cover caches in [Chapter 9](./09_memory_types.md) and [Chapter 10](./10_memory_management.md).
-
----
 
 ## The Components of a Processor
 
@@ -98,8 +92,6 @@ The **control unit** decodes the instruction (the raw bit pattern in the instruc
 ### Memory Interface
 
 The processor communicates with memory through a **load/store unit** that generates memory addresses and handles reads/writes. In modern CPUs, "memory" first checks the cache hierarchy (L1 → L2 → L3 → DRAM) before going off-chip. We cover this hierarchy exhaustively in [Chapter 9](./09_memory_types.md).
-
----
 
 ## The Fetch–Decode–Execute Cycle
 
@@ -226,8 +218,6 @@ Cycle 4 PC=0010 op=HALT       R1=10 R2=3  R3=13 R4=10
 
 > **But real computers don't stop when they `HALT`.** This `TinyCPU` ends because its program does — but the machine in front of you never runs out of program. When no task is ready, the operating system runs an *idle loop* that halts the core until the next **interrupt** wakes it. How power-on, interrupts, the scheduler, the idle `HLT`, and even keeping the screen lit all fit together is the whole story of [Appendix H — The Life of a Running Computer](./appendix_h_how_a_computer_runs.md).
 
----
-
 ## Datapath vs Control
 
 The processor is cleanly divided into two subsystems:
@@ -236,8 +226,6 @@ The processor is cleanly divided into two subsystems:
 - **Control:** the logic that decides *what* the datapath does each cycle — the instruction decoder, finite-state machine, control signal generators. This is *what directs the computation*.
 
 A clean datapath/control split is the architecture principle behind most processor and accelerator design. In hardware description languages (Verilog/VHDL, Chapter 6), the datapath is written as assignments and arithmetic; the control is written as `always` blocks and state machines.
-
----
 
 ## The Clock and Performance Equation
 
@@ -264,8 +252,6 @@ For a matmul computation, a scalar CPU running at 3 GHz with IPC = 2 performs:
 $$3 \times 10^9 \times 2 = 6 \times 10^9 \text{ ops/s} = 6 \text{ GFLOPS}$$
 
 An H100 GPU peaks at ~67,000 GFLOPS in plain FP32 on its CUDA cores and ~989,000 GFLOPS in BF16 on its Tensor Cores, four to five orders of magnitude more. The gap is not from a faster clock (GPUs typically run at 1–2 GHz); it is from **parallelism**: tens of thousands of arithmetic units operating simultaneously. This gap is precisely what motivates Chapter 8 (parallel processing) and the accelerator chapters of Part III.
-
----
 
 ## Pipelining: Throughput Without Latency
 
@@ -343,8 +329,6 @@ Throughput pipelined:     0.833 GIPS
 
 For large N, speedup approaches the number of pipeline stages (5×), bounded by the longest stage (the critical path sets the clock period).
 
----
-
 ## Pipeline Hazards
 
 A **hazard** is a situation where the next instruction cannot execute in the expected cycle. Three types:
@@ -387,12 +371,12 @@ $$\text{misprediction penalty} = \text{pipeline depth to branch resolution} \app
 
 For a loop over 1 million iterations with 99.9% prediction accuracy: ~1,000 mispredictions × 20 cycles = 20,000 wasted cycles. For a tight kernel, this is negligible. For code with many unpredictable branches (like decision trees, or highly data-dependent if-else), it dominates — which is part of why neural networks replaced decision trees in ML: a matrix multiply has almost no branches.
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>Doubling the pipeline depth roughly halves the work per stage, so why did the industry retreat from the 31-stage Pentium 4 to the ~14–20-stage designs of today? List what grows with depth (latch overhead, misprediction penalty, power) and decide where you would stop.</p>
 </div>
+
+<div class="lab" data-lab="pipe"></div>
 
 ## Toward Superscalar: One Instruction Is Never Enough
 
@@ -401,8 +385,6 @@ A 5-stage pipeline reaches at most 1 IPC. To do better, a **superscalar** proces
 We cover superscalar, out-of-order, and vector (SIMD) extensions in depth in [Chapter 8 — Parallel Processing](./08_parallel_processing.md) and [Chapter 14 — CPUs](./14_cpus.md). For now, the key observation:
 
 > Even an 8-wide out-of-order superscalar CPU at 3 GHz peaks at ~24 GFLOPS for scalar FP32 operations. The arithmetic intensity of a large matmul demands **teraflops** — four to five orders of magnitude more. No amount of pipelining a scalar processor closes that gap; you need a fundamentally different architecture. That is Chapter 15.
-
----
 
 ## Putting It Together: A Pipeline Throughput Calculator
 
@@ -457,8 +439,6 @@ for k, v in result.items():
     print(f"  {k:<22s}: {v}")
 ```
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -466,7 +446,7 @@ for k, v in result.items():
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
     <div class="card-title">Scalar CPU = Poor Matmul</div>
-    <div class="card-desc">    <div class="card-desc">A scalar core at 3 GHz with IPC = 2 does ~6 GFLOPS. A 7B-parameter model needs ~14 GFLOP per generated token (2 FLOPs per parameter), so serving 1,000 tokens/s needs ~14 TFLOP/s: 2,300× one scalar core. Real CPUs close part of the gap with SIMD and many cores (Ch 14); accelerators close the rest.</div>
+    <div class="card-desc">A scalar core at 3 GHz with IPC = 2 does ~6 GFLOPS. A 7B-parameter model needs ~14 GFLOP per generated token (2 FLOPs per parameter), so serving 1,000 tokens/s needs ~14 TFLOP/s: 2,300× one scalar core. Real CPUs close part of the gap with SIMD and many cores (Ch 14); accelerators close the rest.</div>
   </div>
   <div class="diagram-card green">
     <div class="card-title">Throughput ≠ Latency</div>
@@ -474,7 +454,7 @@ for k, v in result.items():
   </div>
   <div class="diagram-card blue">
     <div class="card-title">Branch-Free Code is Fast Code</div>
-    <div class="card-desc">    <div class="card-desc">ReLU, clamping and attention masks compile to branch-free select or max instructions, so they cost nothing extra. Data-dependent control flow (top-k sampling, early exit, MoE routing, sparse lookups) is where mispredictions on CPUs and divergence on GPUs actually bite.</div>
+    <div class="card-desc">ReLU, clamping and attention masks compile to branch-free select or max instructions, so they cost nothing extra. Data-dependent control flow (top-k sampling, early exit, MoE routing, sparse lookups) is where mispredictions on CPUs and divergence on GPUs actually bite.</div>
   </div>
   <div class="diagram-card purple">
     <div class="card-title">Register Pressure = Kernel Efficiency</div>
@@ -490,8 +470,6 @@ for k, v in result.items():
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -539,9 +517,3 @@ for k, v in result.items():
 | The RISC-V Instruction Set Manual, Volume I: Unprivileged ISA | RISC-V International | [riscv.org/specifications/ratified](https://riscv.org/specifications/ratified/) | R-type encoding used in the decode example |
 | The microarchitecture of Intel, AMD and VIA CPUs | A. Fog, updated annually | [agner.org/optimize/microarchitecture.pdf](https://www.agner.org/optimize/microarchitecture.pdf) | Pipeline depths and branch-misprediction penalties on real cores |
 | Computer Architecture: A Quantitative Approach, 6th ed. | J. Hennessy, D. Patterson, 2017 | [elsevier.com/books/computer-architecture/henn…](https://www.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1) | The performance equation, CPI and hazards (App. C) |
-
----
-
-**Next:** [Chapter 5 — Instruction Sets](./05_instruction_sets.md) — We look at what the ISA layer exposes to software — RISC vs CISC, x86/ARM/RISC-V, and the SIMD vector extensions that give CPUs their highest ML throughput.
-
-[← Back to Table of Contents](./README.md)

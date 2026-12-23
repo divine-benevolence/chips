@@ -1,10 +1,10 @@
 ---
-title: "Appendix B — The Foundry & Fabless Ecosystem"
+title: "Who makes what"
+tease: "the few firms that everybody depends on"
+dek: "Some draw, some print, some build the printing machines. In several places there is only one firm in the world."
+ten: "One company draws a chip. Another prints it. A third builds the printing machine, a fourth the mirrors in that machine. Nobody can do it alone. And for some jobs there is only one company on Earth. If it has a bad day, the whole world waits for phones, cars and games."
+try: "Pick your favourite snack and list everybody needed to make it: farmer, mill, packaging, lorry. For which one could nobody else step in?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix B — The Foundry & Fabless Ecosystem
 
 [Appendix A](./appendix_a_how_chips_are_made.md) described the physical alchemy of chip fabrication — Czochralski crystals, EUV scanners, patterning loops. But *who* does all that, for whom, with what tools, and at what cost? The answer is a tightly coupled global ecosystem that has no parallel in any other industry: a handful of companies at each layer of the stack, each holding near-monopoly leverage, operating on decade-long investment cycles, and increasingly entangled in national-security geopolitics.
 
@@ -12,11 +12,9 @@ For an ML practitioner, this matters directly: the price you pay for an H100, wh
 
 > **The one-sentence version:** The chip industry is split into fabless designers (who draw the circuits), foundries (who manufacture them), EDA companies (who provide the software toolchain), IP licensors (who provide reusable sub-circuits), and equipment makers (who build the machines that fabs run) — with single companies holding irreplaceable positions at nearly every layer.
 
----
-
 ## The Core Split: Fabless, Foundry, and IDM
 
-For most of the industry's first three decades, chip companies were **Integrated Device Manufacturers (IDMs)**: they designed and manufactured their own chips. Intel and Texas Instruments are the canonical IDMs. This required enormous capital expenditure — a leading-edge fab costs $20B+ — which made sense only for companies at sufficient scale.
+For most of the industry's first three decades, chip companies were **Integrated Device Manufacturers (IDMs)**: they designed and manufactured their own chips. Intel and Texas Instruments are the canonical IDMs. This required enormous capital expenditure — a leading-edge fab costs <span class="usd">$</span>20B+ — which made sense only for companies at sufficient scale.
 
 The structural innovation that opened the modern era was the **fabless/foundry split**:
 
@@ -37,8 +35,6 @@ The structural innovation that opened the modern era was the **fabless/foundry s
 
 The design/fab separation is explored further in [Chapter 33](./33_design_paradigm_wars.md).
 
----
-
 ## The Foundries
 
 ### TSMC: The Indispensable Manufacturer
@@ -58,7 +54,7 @@ Density figures for N3 and below are TSMC's relative claims; transistor counts p
 TSMC's key structural advantages:
 - **Process yield leadership**: years of accumulated know-how give TSMC the best defect densities (lowest $D$ in the yield model from [Appendix A](./appendix_a_how_chips_are_made.md)).
 - **Neutral intermediary**: TSMC does not compete with customers by selling its own chips. Samsung Foundry, by contrast, competes with Qualcomm in mobile processors while also manufacturing for Qualcomm — a structural tension.
-- **Scale**: a single leading-edge "GigaFab" phase costs $20B+, and TSMC's annual capex passed $40B in 2025.
+- **Scale**: a single leading-edge "GigaFab" phase costs <span class="usd">$</span>20B+, and TSMC's annual capex passed <span class="usd">$</span>40B in 2025.
 - **Geographic concentration**: ~90 % of leading-edge capacity sits in Taiwan — a geopolitical risk discussed below.
 
 TSMC operates CoWoS advanced packaging for AI chips (CoWoS-S for H100-class; CoWoS-L for Blackwell B200), which is itself a bottleneck: CoWoS capacity has limited H100 and B200 supply independently of wafer production (see [Appendix E](./appendix_e_packaging.md)).
@@ -84,7 +80,7 @@ Intel is an IDM that has historically manufactured only for itself. **Intel Foun
 - Intel 18A (in production since late 2025, Panther Lake first): **RibbonFET** (Intel's GAA transistor) plus **PowerVia** (backside power delivery), the first node anywhere with both. Yields were still ramping into 2026, and Intel has said 14A (2027–28, its first High-NA EUV node) depends on winning outside customers.
 - Major challenges: Intel has missed multiple node transition deadlines (10nm was years late, 7nm was cancelled and reformulated), denting customer confidence.
 - Strategic importance: as the only leading-edge fab located in the United States with scale aspirations, IFS is a linchpin of U.S. industrial policy under the CHIPS and Science Act.
-- Key customers (announced): Microsoft and AWS for 18A-based chips, U.S. defense programs (RAMP-C, secure enclave); external volume is still small. Since August 2025 the U.S. government holds roughly 10% of Intel, and NVIDIA invested $5B in September 2025.
+- Key customers (announced): Microsoft and AWS for 18A-based chips, U.S. defense programs (RAMP-C, secure enclave); external volume is still small. Since August 2025 the U.S. government holds roughly 10% of Intel, and NVIDIA invested <span class="usd">$</span>5B in September 2025.
 
 ### GlobalFoundries, SMIC, and Trailing-Edge Foundries
 
@@ -95,8 +91,6 @@ Intel is an IDM that has historically manufactured only for itself. **Intel Foun
 **SMIC (Semiconductor Manufacturing International Corporation)** is China's most advanced foundry, which shipped an N+2 (7 nm-class) process in Huawei's Kirin 9000S in 2023 and an N+3 (5 nm-class) process in 2024–25, both made with DUV multi-patterning at lower yield and higher cost than EUV. It also builds Huawei's Ascend AI accelerators. Without EUV, each further step gets disproportionately harder.
 
 **PSMC, UMC (Taiwan), Tower (Israel/US), DB HiTek (Korea)** and others serve the mature-node market (~180 nm to 28 nm), which, despite lacking glamour, is enormous: automotive ECUs, microcontrollers, power regulators, and sensors all run on mature nodes. The 2020–2022 semiconductor shortage demonstrated how supply constraints at mature nodes (auto-grade 28/40 nm) can halt production lines.
-
----
 
 ## The Fabless Companies: Designing Without Fabs
 
@@ -134,8 +128,6 @@ The fabless model enables companies to focus entirely on design, which now requi
 
 A key implication: **nearly all AI training and inference hardware flows through TSMC**. NVIDIA, AMD, Google, Amazon, Microsoft, Meta — their silicon supply chains converge at TSMC's Tainan fabs. This single-point dependency is why a TSMC disruption would cripple global AI infrastructure.
 
----
-
 ## EDA: The Software Without Which Chips Are Impossible
 
 **Electronic Design Automation (EDA)** refers to the software tools used to design, simulate, verify, and implement chips. Without EDA, a chip with billions of transistors is simply impossible to design — a human could not route even 1 % of the interconnects manually.
@@ -149,15 +141,13 @@ The EDA market is effectively a **triopoly**, and since Synopsys bought Ansys in
 | **Siemens EDA** (ex-Mentor) | DRC/LVS, emulation, PCB | Calibre (the industry-standard DRC/LVS), Veloce emulation, Xpedition PCB |
 | **Ansys** (part of Synopsys since 2025) | Power integrity, thermal and signal-integrity simulation | RedHawk-SC, Totem, SIwave |
 
-Every advanced chip — every GPU, every TPU, every SoC — was designed using tools from this list. Synopsys and Cadence generated about $6B and $4.6B of revenue in 2024; their software is licensed to every fabless company and IDM on Earth.
+Every advanced chip — every GPU, every TPU, every SoC — was designed using tools from this list. Synopsys and Cadence generated about <span class="usd">$</span>6B and <span class="usd">$</span>4.6B of revenue in 2024; their software is licensed to every fabless company and IDM on Earth.
 
 The entire [Chapter 31](./31_chip_design_flow.md) (Chip Design Flow from RTL to GDSII) is the story of using these tools. The EDA companies also maintain **Process Design Kits (PDKs)** in partnership with foundries — the files that encode TSMC's N3 or Samsung's SF3E rules, device models, and design constraints that every chip designer must use.
 
 ### Why EDA Matters for Geopolitics
 
 EDA tools are U.S.-headquartered (Synopsys: Sunnyvale, Cadence: San Jose, Siemens EDA: Fremont/Munich). U.S. export controls (BIS Entity List, EAR) on EDA software restrict Chinese chip companies' access to leading-edge EDA flows — an upstream chokepoint that complements the ASML/EUV hardware restriction. In May 2025 the U.S. briefly required licences for all EDA sales to China, then lifted the rule in July as part of trade talks, a reminder that this lever can be pulled at short notice.
-
----
 
 ## IP Cores: The Building Blocks You License
 
@@ -171,9 +161,7 @@ Even with EDA tools and a foundry process, a chip design team does not implement
 
 **Synopsys DesignWare** provides thousands of verified IP blocks: PCIe Gen5/6 controllers, DDR5 PHY, USB4, Ethernet MAC/PHY, AES/RSA cryptographic cores, and more. Broadcom, NVIDIA, and Apple all license these blocks rather than implementing them internally.
 
-**Imagination Technologies** licenses PowerVR GPU IP; **Cadence** and **Rambus** license memory interface IP. The economics: a complex verified IP block costs $1–10M to license, versus $50–200M+ to develop internally with comparable quality and schedule certainty.
-
----
+**Imagination Technologies** licenses PowerVR GPU IP; **Cadence** and **Rambus** license memory interface IP. The economics: a complex verified IP block costs <span class="usd">$</span>1–10M to license, versus <span class="usd">$</span>50–200M+ to develop internally with comparable quality and schedule certainty.
 
 ## Equipment Makers: Who Builds the Machines That Build Chips
 
@@ -193,8 +181,6 @@ Fabs cannot operate without specialized semiconductor capital equipment. This la
 
 **KLA**, **Applied Materials**, and **Lam Research** collectively dominate process control, deposition, and etch — three of the other major equipment categories. All three are U.S.-headquartered, putting them under U.S. export-control jurisdiction.
 
----
-
 ## Materials and Substrates
 
 Beyond equipment, advanced fabrication depends on hyper-specialized materials:
@@ -210,8 +196,6 @@ Beyond equipment, advanced fabrication depends on hyper-specialized materials:
 | Advanced packaging substrates | ABF substrates | **Ibiden, Shinko, AT&S** (extreme concentration in Japan/Austria) |
 
 The **ABF (Ajinomoto Build-up Film) substrate** — the organic package substrate under every BGA-style GPU package, including the ones that carry CoWoS interposers — is dominated by Ibiden and Shinko Electric Industries of Japan. A shortage here in 2021 contributed to GPU supply constraints.
-
----
 
 ## The Supply Chain and Geopolitics
 
@@ -258,16 +242,16 @@ For ML practitioners: this directly determines which GPU models you can legally 
 
 ### CHIPS and Science Act (2022)
 
-The U.S. CHIPS and Science Act allocated $52.7B for semiconductor R&D and manufacturing incentives, with $39B in direct manufacturing grants:
-- TSMC Arizona: $6.6B grant; TSMC's planned Arizona investment grew to $165B (six fabs, packaging and R&D). The first fab (N4) entered volume production in late 2024; N3 and N2 fabs follow
-- Intel Ohio and Arizona: ~$7.9B grant (finalized late 2024), converted in August 2025 into a roughly 10% government equity stake
-- Samsung Texas: ~$4.7B grant (finalized late 2024, reduced from $6.4B)
-- Micron New York: $6.1B grant for DRAM manufacturing
-- GlobalFoundries New York/Vermont: $1.5B
+The U.S. CHIPS and Science Act allocated <span class="usd">$</span>52.7B for semiconductor R&D and manufacturing incentives, with <span class="usd">$</span>39B in direct manufacturing grants:
+- TSMC Arizona: <span class="usd">$</span>6.6B grant; TSMC's planned Arizona investment grew to <span class="usd">$</span>165B (six fabs, packaging and R&D). The first fab (N4) entered volume production in late 2024; N3 and N2 fabs follow
+- Intel Ohio and Arizona: ~<span class="usd">$</span>7.9B grant (finalized late 2024), converted in August 2025 into a roughly 10% government equity stake
+- Samsung Texas: ~<span class="usd">$</span>4.7B grant (finalized late 2024, reduced from <span class="usd">$</span>6.4B)
+- Micron New York: <span class="usd">$</span>6.1B grant for DRAM manufacturing
+- GlobalFoundries New York/Vermont: <span class="usd">$</span>1.5B
 
 The economics are stark: building a new leading-edge fab in the U.S. costs 40–50 % more than building in Taiwan or Korea, due to labor costs, regulatory compliance, and lack of an established supply chain ecosystem. The grants partially offset this premium but do not eliminate it.
 
----
+<div class="lab" data-lab="chain"></div>
 
 ## Cost Structure: What It Takes to Make a Chip
 
@@ -276,31 +260,29 @@ To make this concrete, here is an approximate cost breakdown for a leading-edge 
 <div class="diagram">
 <div class="diagram-title">Who Gets Paid to Make a Chip</div>
 <div class="flow">
-  <div class="flow-node accent wide">EDA Tools License: $5–50M/year per design team (Synopsys + Cadence + Siemens stacks)</div>
+  <div class="flow-node accent wide">EDA Tools License: <span class="usd">$</span>5–50M/year per design team (Synopsys + Cadence + Siemens stacks)</div>
   <div class="flow-arrow accent"></div>
-  <div class="flow-node green wide">IP Core Licenses: $5–100M+ per chip (CPU core, PCIe PHY, memory interface, security, etc.)</div>
+  <div class="flow-node green wide">IP Core Licenses: <span class="usd">$</span>5–100M+ per chip (CPU core, PCIe PHY, memory interface, security, etc.)</div>
   <div class="flow-arrow accent"></div>
   <div class="flow-node blue wide">Mask Set (one tapeout): tens of millions of dollars at N3 (estimates vary); ~80–100 masks, about two dozen of them EUV</div>
   <div class="flow-arrow accent"></div>
-  <div class="flow-node purple wide">Foundry Wafers: ~$20,000 (N3), ~$30,000 (N2, reported), ~$10,000 (N7). An H100-size die gives ~63 candidates per wafer</div>
+  <div class="flow-node purple wide">Foundry Wafers: ~$20,000 (N3), ~$30,000 (N2, reported), ~<span class="usd">$</span>10,000 (N7). An H100-size die gives ~63 candidates per wafer</div>
   <div class="flow-arrow accent"></div>
-  <div class="flow-node orange wide">HBM + Advanced Packaging (CoWoS): the largest per-unit costs for an AI GPU — HBM alone is estimated at well over $1,000 per H100-class part</div>
+  <div class="flow-node orange wide">HBM + Advanced Packaging (CoWoS): the largest per-unit costs for an AI GPU — HBM alone is estimated at well over <span class="usd">$</span>1,000 per H100-class part</div>
   <div class="flow-arrow accent"></div>
-  <div class="flow-node cyan wide">Test: $50–300 per unit (final test, burn-in) for complex parts</div>
+  <div class="flow-node cyan wide">Test: <span class="usd">$</span>50–300 per unit (final test, burn-in) for complex parts</div>
 </div>
 </div>
 
 | Cost Item | Approximate Range | Notes |
 |-----------|:----------------:|-------|
-| Leading-edge fab (greenfield) | $20–40B | Does not include land, utilities, ecosystem buildout |
-| Wafer cost (TSMC N3) | ~$20,000/wafer | N2 reported ~$30,000; N5 ~$16,000; N7 ~$10,000 |
-| NRE (design + verification) | $100M–$1B+ | Complex GPU or SoC; includes EDA licenses, IP, masks, engineering |
-| Manufacturing cost (H100 SXM5) | ~$3,000–3,500 per unit (analyst estimates) | ~63 candidate dies/wafer, perhaps 30–45 good: a few hundred dollars of logic wafer per GPU. HBM, CoWoS, test and board are the bigger items |
-| Finished H100 SXM5 (MSRP) | ~$30,000–$40,000 (2023–2024) | Includes NVIDIA design margin, memory (HBM3), CoWoS, board, NRE amortization |
+| Leading-edge fab (greenfield) | <span class="usd">$</span>20–40B | Does not include land, utilities, ecosystem buildout |
+| Wafer cost (TSMC N3) | ~<span class="usd">$</span>20,000/wafer | N2 reported ~$30,000; N5 ~$16,000; N7 ~<span class="usd">$</span>10,000 |
+| NRE (design + verification) | <span class="usd">$</span>100M–<span class="usd">$</span>1B+ | Complex GPU or SoC; includes EDA licenses, IP, masks, engineering |
+| Manufacturing cost (H100 SXM5) | ~<span class="usd">$</span>3,000–3,500 per unit (analyst estimates) | ~63 candidate dies/wafer, perhaps 30–45 good: a few hundred dollars of logic wafer per GPU. HBM, CoWoS, test and board are the bigger items |
+| Finished H100 SXM5 (MSRP) | ~<span class="usd">$</span>30,000–<span class="usd">$</span>40,000 (2023–2024) | Includes NVIDIA design margin, memory (HBM3), CoWoS, board, NRE amortization |
 
-The gap between manufacturing cost (~$3K) and selling price (~$30–40K) reflects NVIDIA's design value, brand, software ecosystem (CUDA), NRE amortization, and supply scarcity. It also reflects the extraordinary difficulty of getting a chip working, fully verified, and in software-complete volume production — which is ultimately what [Chapter 31](./31_chip_design_flow.md) and [Chapter 32](./32_chip_verification_and_validation.md) are about.
-
----
+The gap between manufacturing cost (~<span class="usd">$</span>3K) and selling price (~<span class="usd">$</span>30–40K) reflects NVIDIA's design value, brand, software ecosystem (CUDA), NRE amortization, and supply scarcity. It also reflects the extraordinary difficulty of getting a chip working, fully verified, and in software-complete volume production — which is ultimately what [Chapter 31](./31_chip_design_flow.md) and [Chapter 32](./32_chip_verification_and_validation.md) are about.
 
 ## ASICs: When You Build Your Own
 
@@ -317,8 +299,6 @@ As explored in [Chapter 21](./21_asics.md), large hyperscalers have found that b
 
 All of these are fabless designs manufactured at TSMC. They are customers of Synopsys/Cadence for EDA, customers of ARM or internal CPU teams for core IP, and customers of TSMC for wafers — reinforcing the same three structural concentration points.
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>Count the single points of failure under one GPU: one EUV supplier, one leading-edge foundry, a handful of HBM makers, one advanced-packaging line, two EDA vendors. Which one, if it stalled for six months, would hurt your own roadmap most, and is there any substitute at all?</p>
@@ -328,7 +308,7 @@ All of these are fabless designs manufactured at TSMC. They are customers of Syn
 
 The foundry/fabless ecosystem defines three dimensions of your hardware environment:
 
-**Price and availability**: The $30,000–40,000 price of an H100 is not arbitrary — it reflects the cost structure above, TSMC's yield, NVIDIA's NRE amortization, and supply scarcity amplified by CoWoS packaging constraints. When you amortize that cost over a training run, it directly determines whether a technique like quantization or sparsity is worth the engineering effort.
+**Price and availability**: The <span class="usd">$</span>30,000–40,000 price of an H100 is not arbitrary — it reflects the cost structure above, TSMC's yield, NVIDIA's NRE amortization, and supply scarcity amplified by CoWoS packaging constraints. When you amortize that cost over a training run, it directly determines whether a technique like quantization or sparsity is worth the engineering effort.
 
 **Export controls and cluster geography**: The chips you can legally use in a given country, and which you can export or operate cross-border, is determined by BIS regulations that use the technical parameters described here. Multi-datacenter ML deployments must account for which accelerator SKUs are permitted at each location.
 
@@ -336,16 +316,14 @@ The foundry/fabless ecosystem defines three dimensions of your hardware environm
 
 For the future evolution of this ecosystem — chiplets, 3D integration, and co-packaged optics — see [Chapter 35](./35_where_the_industry_is_headed.md).
 
----
-
 ## Key Takeaways
 
 - The chip industry splits into **fabless designers** (NVIDIA, AMD, Apple, Qualcomm), **pure-play foundries** (TSMC, Samsung, Intel Foundry), **IDMs** (Intel, Samsung memory), **EDA vendors** (Synopsys, Cadence, Siemens EDA), **IP licensors** (ARM, Synopsys DesignWare), and **equipment makers** (ASML, Applied Materials, Lam, KLA) — with extreme concentration at every layer.
 - **TSMC** controls >90 % of leading-edge (≤ 5 nm) capacity; **ASML** has a 100 % monopoly on EUV scanners; **Japan** supplies ~60 % of wafers and ~90 % of EUV photoresist — three single points of failure in one supply chain.
 - **EDA software** (Synopsys + Cadence in particular) is a prerequisite for any advanced chip design and is subject to U.S. export controls alongside physical equipment.
-- **NRE costs** ($100M–$1B+) mean only large-volume products justify custom chip design; IP licensing makes complexity affordable by eliminating reinvention of verified blocks.
+- **NRE costs** (<span class="usd">$</span>100M–<span class="usd">$</span>1B+) mean only large-volume products justify custom chip design; IP licensing makes complexity affordable by eliminating reinvention of verified blocks.
 - **Export controls** (BIS October 2022, October 2023, December 2024, and repeated 2025 changes) have created a bifurcated global AI hardware market, restricting H100/B200-class chips to non-Chinese deployments and blocking EUV tool exports to China.
-- **The CHIPS Act** ($39B in manufacturing grants) is attempting to geographically diversify leading-edge production, but structural cost advantages mean Taiwan and Korea will retain dominance for at least 5–10 years.
+- **The CHIPS Act** (<span class="usd">$</span>39B in manufacturing grants) is attempting to geographically diversify leading-edge production, but structural cost advantages mean Taiwan and Korea will retain dominance for at least 5–10 years.
 - For ML practitioners: the price, availability, and legality of the accelerators you train on are all direct outputs of the ecosystem described here — not market accidents.
 
 ## Check Yourself
@@ -357,7 +335,7 @@ For the future evolution of this ecosystem — chiplets, 3D integration, and co-
 
 <details class="check">
 <summary>Roughly how much of an H100's selling price is logic-die wafer cost?</summary>
-<p>A ~$20K wafer gives ~63 candidates and perhaps 30–45 good dies, so a few hundred dollars per GPU: about 1–2% of a $30K+ price. HBM, packaging, design, software and margin are the rest.</p>
+<p>A ~<span class="usd">$</span>20K wafer gives ~63 candidates and perhaps 30–45 good dies, so a few hundred dollars per GPU: about 1–2% of a <span class="usd">$</span>30K+ price. HBM, packaging, design, software and margin are the rest.</p>
 </details>
 
 <details class="check">
@@ -367,7 +345,7 @@ For the future evolution of this ecosystem — chiplets, 3D integration, and co-
 
 <details class="check">
 <summary>What changed about Intel's ownership and foundry strategy in 2025?</summary>
-<p>The U.S. government converted CHIPS grants into a ~10% stake, NVIDIA invested $5B, and Intel said 14A depends on external customers, while 18A entered production for its own products.</p>
+<p>The U.S. government converted CHIPS grants into a ~10% stake, NVIDIA invested <span class="usd">$</span>5B, and Intel said 14A depends on external customers, while 18A entered production for its own products.</p>
 </details>
 
 <details class="check">
@@ -385,11 +363,5 @@ For the future evolution of this ecosystem — chiplets, 3D integration, and co-
 | BIS advanced computing export controls | U.S. Department of Commerce | [bis.gov](https://www.bis.gov/) | 2022–2025 rules |
 | CHIPS for America awards | NIST | [nist.gov/chips](https://www.nist.gov/chips) | Grant amounts and recipients |
 | Synopsys completes acquisition of Ansys | Synopsys, July 2025 | [news.synopsys.com/2025-07-17-Synopsys-Complet…](https://news.synopsys.com/2025-07-17-Synopsys-Completes-Acquisition-of-Ansys) | EDA consolidation |
-| NVIDIA and Intel collaboration | NVIDIA, Sept 2025 | [nvidianews.nvidia.com/news/nvidia-and-intel-t…](https://nvidianews.nvidia.com/news/nvidia-and-intel-to-develop-ai-infrastructure-and-personal-computing-products) | $5B investment |
+| NVIDIA and Intel collaboration | NVIDIA, Sept 2025 | [nvidianews.nvidia.com/news/nvidia-and-intel-t…](https://nvidianews.nvidia.com/news/nvidia-and-intel-to-develop-ai-infrastructure-and-personal-computing-products) | <span class="usd">$</span>5B investment |
 | Chip War | Chris Miller, 2022 | [simonandschuster.com/books/Chip-War/Chris-Mil…](https://www.simonandschuster.com/books/Chip-War/Chris-Miller/9781982172008) | History of the foundry model and geopolitics |
-
----
-
-**Next:** [Appendix C — Photonics & Optical Interconnect](./appendix_c_photonics.md) — We examine how light is beginning to replace electrons for data movement inside data centres, and eventually perhaps inside packages.
-
-[← Back to Table of Contents](./README.md)

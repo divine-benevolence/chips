@@ -1,14 +1,10 @@
 ---
-title: "Appendix F — Glossary"
+title: "Glossary"
+dek: "Every abbreviation and term in the guide, in a sentence or two."
+bodyclass: no-terms
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix F — Glossary
 
 Every acronym, concept, and term that appears across the guide, defined in one place. Entries are organized alphabetically, 1–2 sentences each. Chapter cross-links point you to the deeper treatment.
-
----
 
 ## #
 
@@ -17,8 +13,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **2:4 sparsity** | A structured sparsity pattern where exactly 2 of every 4 weights are nonzero. NVIDIA (Ampere onward) and AMD (CDNA 3 onward) tensor units skip the zeros for up to 2× dense throughput; vendors often quote this sparse figure as the headline (Ch 26). |
 | **3D stacking** | Placing multiple active dies directly on top of each other, connected by TSVs or hybrid bonds, to achieve much higher interconnect density and bandwidth than side-by-side 2D integration (Appendix E). |
 | **2.5D packaging** | Mounting multiple dies side-by-side on a passive silicon interposer, which provides fine-pitch wiring between dies without fully stacking them. CoWoS is TSMC's 2.5D technology (Appendix E). |
-
----
 
 ## A
 
@@ -30,8 +24,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Activity factor ($\alpha$)** | In the dynamic power formula $P = \alpha C V^2 f$, the fraction of transistors switching per clock cycle. Clock-gating idle units drives $\alpha$ toward zero (Appendix D). |
 | **Arithmetic intensity** | FLOPs performed per byte moved from memory. Compared with a chip's ridge point, it says whether a kernel is memory-bound or compute-bound (Ch 11). |
 
----
-
 ## B
 
 | Term | Definition |
@@ -41,8 +33,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Bandwidth** | The rate at which data can be moved, measured in GB/s or TB/s. Memory bandwidth — not FLOPS — is usually the binding constraint for AI inference (Ch 11). |
 | **Bump pitch** | The center-to-center spacing between solder bumps or copper pads on a die or interposer. Finer pitch enables more connections and higher bandwidth density (Appendix E). |
 | **Backside power delivery** | Moving the power-delivery network to the back of the wafer, under the transistors, freeing front-side metal for signals and cutting IR drop. Intel 18A (PowerVia), TSMC A16 (Super Power Rail) (Appendix A). |
-
----
 
 ## C
 
@@ -61,8 +51,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Continuous batching** | Serving technique that adds and removes requests from the running batch at every decode step instead of waiting for a whole batch to finish (Ch 29). |
 | **CPO** | Co-packaged optics. Optical engines placed inside the switch or processor package instead of in pluggable modules, cutting link power ~3× (Ch 35, Appendix C). |
 
----
-
 ## D
 
 | Term | Definition |
@@ -76,16 +64,12 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Dataflow** | In the context of systolic arrays and AI accelerators, the pattern by which data (weights, activations) moves through the compute array — output-stationary, weight-stationary, or input-stationary (Ch 16). |
 | **Disaggregated serving** | Running the prefill and decode phases of LLM inference on separate GPU pools, each sized for its own bottleneck, and shipping the KV cache between them (Ch 29). |
 
----
-
 ## E
 
 | Term | Definition |
 |---|---|
 | **ECC** | Error-Correcting Code. Memory encoding that detects and corrects bit errors (typically single-bit correct / double-bit detect for SECDED). Essential for long AI training runs (Ch 13). |
 | **EUV** | Extreme Ultraviolet lithography. Uses 13.5 nm light (vs 193 nm for deep-UV) for the critical layers of 7 nm-class nodes and below; scanners are made only by ASML. High-NA EUV (NA 0.55) is the next step (Appendix A). |
-
----
 
 ## F
 
@@ -98,8 +82,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **FPGA** | Field-Programmable Gate Array. A chip with reconfigurable logic (LUTs, flip-flops, DSP blocks, BRAMs). Can be reprogrammed after manufacture to implement any logic function (Ch 20). |
 | **FSDP** | Fully Sharded Data Parallel. A PyTorch distributed training strategy (equivalent to ZeRO-3) that shards optimizer states, gradients, and parameters across all GPUs (Ch 28). |
 
----
-
 ## G
 
 | Term | Definition |
@@ -108,8 +90,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **GDDR** | Graphics DDR. DRAM chips on the graphics card's PCB around the GPU, each with a 32-bit interface. GDDR7 reaches ~1.8 TB/s on the RTX 5090's 512-bit bus: cheaper than HBM, but far less bandwidth per package and per watt (Ch 9). |
 | **GEMM** | General Matrix Multiply. The $C = A \times B$ operation that underlies the vast majority of neural-network computation. Tensor cores and systolic arrays are hardware purpose-built for GEMM (Ch 16, Ch 27). |
 | **GQA** | Grouped-Query Attention. Several query heads share one key/value head, shrinking the KV cache by the ratio of query to KV heads (Ch 29). |
-
----
 
 ## H
 
@@ -120,8 +100,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Hybrid bonding** | A die-to-die bonding technique that directly fuses dielectric surfaces and copper pads (no solder bumps) at ~1–10 µm pitch. Used in AMD 3D V-Cache and TSMC SoIC (Appendix E). |
 | **High-NA EUV** | EUV lithography with numerical aperture 0.55 (vs 0.33), printing ~8 nm half-pitch in one exposure; ASML EXE scanners, first planned for Intel 14A (Appendix A). |
 
----
-
 ## I
 
 | Term | Definition |
@@ -131,15 +109,11 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **ISA** | Instruction Set Architecture. The contract between hardware and software defining the available instructions, registers, addressing modes, and calling conventions. Examples: x86-64, ARM64, RISC-V (Ch 5). |
 | **Interposer** | A passive silicon (or organic) substrate placed between dies in a 2.5D package, providing fine-pitch routing between dies and to the package substrate (Appendix E). |
 
----
-
 ## K
 
 | Term | Definition |
 |---|---|
 | **KV-cache** | Key-Value cache. In autoregressive Transformer inference, the stored K and V tensors of earlier tokens, so they are not recomputed. Size = 2 × layers × KV heads × head dim × sequence × batch × bytes; often larger than the weights at long context (Ch 29). |
-
----
 
 ## L
 
@@ -149,8 +123,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Locality** | The tendency of programs to reuse recent data (temporal) and data near it (spatial); the reason caches work (Appendix I). |
 | **LPU** | Language Processing Unit. Groq's SRAM-only, compiler-scheduled inference chip; NVIDIA licensed the technology in December 2025 (Ch 21). |
 | **LUT** | Look-Up Table. The basic reconfigurable compute element in an FPGA — typically a 4–6 input truth table stored in SRAM. Any combinational logic function of $n$ inputs can be implemented with a $2^n$-entry LUT (Ch 20). |
-
----
 
 ## M
 
@@ -165,8 +137,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **MLA** | Multi-head Latent Attention (DeepSeek-V2/V3). Caches a compressed latent per token instead of per-head K and V, shrinking the KV cache several-fold (Ch 29). |
 | **MRAM / RRAM / PCM** | Non-volatile memories that store a bit as magnetic orientation, filament resistance or crystal phase; used as embedded memory and studied for compute-in-memory (Appendix I). |
 
----
-
 ## N
 
 | Term | Definition |
@@ -178,15 +148,11 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **NUMA** | Non-Uniform Memory Access. A multiprocessor memory architecture where access latency/bandwidth depends on which processor the memory is attached to (Ch 10). |
 | **NVL72** | NVIDIA's rack-scale system (GB200, GB300, Vera Rubin): 72 GPUs in one NVLink domain, ~120–130 kW, liquid-cooled (Ch 12, Ch 28). |
 
----
-
 ## O
 
 | Term | Definition |
 |---|---|
 | **OoO** | Out-of-Order execution. A superscalar CPU technique that reorders instruction execution to hide memory latency, using a reorder buffer (ROB) to commit results in program order (Ch 14). |
-
----
 
 ## P
 
@@ -201,8 +167,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Power gating** | Cutting supply voltage to an idle block entirely, eliminating both dynamic and leakage power. Slower to restore than clock gating but saves more power at deep idle (Appendix D). |
 | **Process node** | A named generation of semiconductor manufacturing technology (e.g., TSMC N5 "5 nm"). The number was once a physical feature size; today it is a marketing label for a tech generation characterized by transistor density, power, and speed (Ch 1, Ch 34). |
 
----
-
 ## R
 
 | Term | Definition |
@@ -214,8 +178,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **RTL** | Register-Transfer Level. An abstraction of digital hardware as registers and combinational logic between them, described in Verilog or VHDL. The primary design representation before synthesis (Ch 6, Ch 31). |
 | **Reticle limit** | The maximum area a scanner exposes in one shot, ~26 × 33 mm ≈ 858 mm²; a die cannot be larger. High-NA EUV halves the field. Larger designs need multiple dies (Appendix A, Appendix E). |
 | **Ridge point** | Peak FLOP/s divided by memory bandwidth: the arithmetic intensity above which a kernel becomes compute-bound. ~295 FLOP/byte for H100 in BF16 (Ch 11). |
-
----
 
 ## S
 
@@ -234,8 +196,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Subthreshold leakage** | Current that flows between source and drain of a MOSFET even when the gate voltage is below the threshold voltage. Grew with each process node shrink and is a major source of idle power (Ch 1, Appendix D). |
 | **Scan chain** | A DFT technique that connects all flip-flops in a chip into a shift register for testing, allowing any state to be loaded and observed serially (Ch 32). |
 
----
-
 ## T
 
 | Term | Definition |
@@ -249,8 +209,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Thermal throttling** | Automatic reduction of CPU/GPU clock frequency and voltage when junction temperature approaches the maximum, protecting the chip at the cost of performance (Ch 13, Appendix D). |
 | **Two's complement** | The near-universal signed integer encoding where the most significant bit has weight $-2^{n-1}$. Subtraction is addition of the two's complement; there is no negative zero (Ch 3). |
 
----
-
 ## U
 
 | Term | Definition |
@@ -260,8 +218,6 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **Ultra Ethernet** | Ethernet transport designed for AI and HPC clusters (Ultra Ethernet Consortium, spec 1.0 in 2025), the main alternative to InfiniBand for scale-out (Ch 12). |
 | **UVM** | Universal Verification Methodology. A standardized SystemVerilog framework for building reusable, layered testbenches with constrained-random stimulus generation and coverage collection (Ch 32). |
 
----
-
 ## V
 
 | Term | Definition |
@@ -270,15 +226,11 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **VRM** | Voltage Regulator Module. A switching power supply on the PCB (or in-package) that steps board-level voltage (12–48 V) down to the die's operating voltage (0.7–1.0 V). Modern GPU cards use multi-phase VRMs (Appendix D). |
 | **von Neumann architecture** | The classical stored-program computer model (Burks, Goldstine, von Neumann, 1945): a single shared memory holds both instructions and data, accessed by a CPU over a bus. The von Neumann bottleneck is the bandwidth limit of that single bus (Ch 4). |
 
----
-
 ## W
 
 | Term | Definition |
 |---|---|
 | **Warp** | In NVIDIA GPU terminology, a group of 32 threads that execute in lockstep (SIMT). The warp is the scheduling unit; all 32 threads share one instruction fetch/decode (Ch 15). |
-
----
 
 ## Y
 
@@ -286,16 +238,8 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 |---|---|
 | **Yield** | The fraction of dies on a wafer that pass all tests and are functional. Yield falls with larger die area, higher defect density, and tighter design rules. The central economic variable in chip manufacturing (Appendix A, Appendix E). |
 
----
-
 ## Z
 
 | Term | Definition |
 |---|---|
 | **ZeRO** | Zero Redundancy Optimizer (Microsoft DeepSpeed). Partitions optimizer states, gradients, and parameters across data-parallel ranks to reduce per-GPU memory. ZeRO-3 = FSDP (Ch 28). |
-
----
-
-**Next:** [Appendix G — Resources & Further Reading](./appendix_g_resources.md) — A curated guide to books, courses, papers and tools for going deeper.
-
-[← Back to Table of Contents](./README.md)

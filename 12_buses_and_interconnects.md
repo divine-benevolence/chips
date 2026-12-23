@@ -1,18 +1,16 @@
 ---
-title: "Chapter 12 — Buses & Interconnects"
+title: "Wires between things"
+tease: "from a millimetre of metal to a kilometre of glass"
+dek: "How data travels inside a chip, between chips and between buildings. Each step out is slower and costs more energy."
+ten: "Talking to the person beside you is quick. Talking across the room, you must raise your voice. For another town you need a phone. Chips are the same: a whisper inside, a shout to the next chip, and light in a glass thread to the next building. So it pays to sit next to the ones you talk to most."
+try: "Play the whispering game with four people, then with eight. What changes: the time, the mistakes, or both?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 12 — Buses & Interconnects
 
 Computation happens in logic gates. Results live in registers and caches. Model weights live in HBM. Activations are passed between GPUs. Training gradients are all-reduced across a cluster of thousands of nodes. All of this requires data to *move* — and how fast it can move, over what distances, at what latency and bandwidth, shapes every architectural decision from within a single GPU to across a data center.
 
 This chapter traces data movement at every scale: the microscopic wires inside a chip that link functional units, the copper traces on a board that connect GPU to CPU, the optical cables linking racks in a training cluster. Each scale has its own technology, its own bandwidth regime, and its own implications for how you partition a model across hardware.
 
 > **The one-sentence version:** Every interconnect in the stack trades off bandwidth, latency, distance, cost, and protocol complexity — and the ones you choose determine which parallelism strategies are viable, because tensor parallelism needs microsecond, TB/s-class links while pipeline parallelism can tolerate GB/s inter-node links.
-
----
 
 ## On-Chip Interconnects: Wiring a Die Together
 
@@ -51,8 +49,6 @@ For larger chips (hundreds to thousands of functional blocks), the dominant appr
 </div>
 
 **AMBA AXI** (Advanced eXtensible Interface) is the dominant on-chip bus *protocol* standard for SoC design (ARM-defined, universally licensed). AXI defines separate read and write channels, burst transactions, out-of-order responses, and QoS signaling. It is the "language" that blocks inside a chip — CPU core, DMA engine, GPU shader, ISP — use to talk to each other and to the memory subsystem. A typical SoC has dozens of AXI masters connected through an AXI interconnect fabric (often a hierarchical crossbar or NoC).
-
----
 
 ## Off-Chip Interconnects: Getting Data to the Board and Beyond
 
@@ -130,8 +126,6 @@ As of 2024–2025, two new initiatives aim to standardize or extend GPU-to-GPU c
 
 **NVLink Fusion** (announced May 2025): NVIDIA licenses NVLink chiplets and IP so that **non-NVIDIA chips** (third-party CPUs and custom accelerators) can join an NVLink fabric beside NVIDIA GPUs. Partners include MediaTek, Marvell, Alchip, Astera Labs, Fujitsu and Qualcomm, and AWS has said Trainium4 will support it. It is NVIDIA's answer to UALink: openness on NVIDIA's terms.
 
----
-
 ## Scale-Out Networking: InfiniBand vs Ethernet/RoCE
 
 Within an NVLink island (one node), GPU-to-GPU bandwidth is ~1 TB/s. Between nodes in a cluster, you rely on the external network. Two technologies dominate:
@@ -160,8 +154,6 @@ Within an NVLink island (one node), GPU-to-GPU bandwidth is ~1 TB/s. Between nod
 | GPU Direct support | Full | Full (NCCL) |
 
 At 400 Gb/s (50 GB/s per direction) per port, and typically one 400G NIC per GPU, inter-node bandwidth is ~9× less than NVLink 4's 450 GB/s per direction per GPU (18× less than NVLink 5). This asymmetry — fast within a node, slower between nodes — defines the "scale-up vs scale-out" distinction and shapes how models are parallelized.
-
----
 
 ## Topology Deep Dive
 
@@ -200,8 +192,6 @@ Fat-Tree topology (2-level, 4 nodes per leaf):
 Any Gi can reach any Gj through ≤ 4 hops; full bisection at core level.
 ```
 
----
-
 ## SerDes and Signaling Basics
 
 All high-speed links (PCIe, NVLink, InfiniBand, CXL) use **SerDes (Serializer/Deserializer)** circuits. The raw compute data inside a chip flows on many parallel wide buses (e.g., 256-bit AXI). Sending 256 parallel wires off-chip over centimeters or meters is impractical (signal integrity, crosstalk, pin count). Instead:
@@ -212,8 +202,6 @@ All high-speed links (PCIe, NVLink, InfiniBand, CXL) use **SerDes (Serializer/De
 4. **Deserialize**: at the far end, recover clock and data, convert back to parallel
 
 **PAM4 (Pulse Amplitude Modulation, 4 levels)** is used in PCIe Gen 6 and 800G Ethernet: each symbol encodes 2 bits (four voltage levels: −1, −1/3, +1/3, +1) instead of NRZ's 1 bit. This doubles data rate without doubling symbol frequency, at the cost of tighter noise margins and more complex analog circuitry. The next step, ~224 Gb/s per lane PAM4, underlies NVLink 5/6, UALink and 1.6 Tb/s Ethernet.
-
----
 
 ## Interconnect Comparison Table
 
@@ -235,7 +223,7 @@ All high-speed links (PCIe, NVLink, InfiniBand, CXL) use **SerDes (Serializer/De
 | 800G Ethernet | ~100 GB/s/port | Next-gen clusters | Inter-node | RDMA/ETH | ~2–5 μs |
 | InfiniBand XDR / 800G Ethernet | ~100 GB/s per port per direction | Current clusters | Inter-node | IB or RDMA/ETH | ~1–5 μs |
 
----
+<div class="lab" data-lab="wires"></div>
 
 ## Python: All-Reduce Communication Time
 
@@ -355,8 +343,6 @@ print_allreduce(r4, "70B BF16 grads, 64 GPUs, 800G RoCE (100 GB/s)")
 
 The NVLink vs PCIe comparison is stark: the same all-reduce is ~28× faster over NVLink, the ratio of the two link bandwidths. That gap, more than raw FLOPs, is why multi-GPU training gravitated to NVLink-connected systems.
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>A 72-GPU NVLink rack turns what used to be "scale-out" traffic into "scale-up" traffic. Which parallelism dimension benefits most when the fast domain grows from 8 to 72 GPUs: tensor, expert or pipeline? (Hint: which one sends the most bytes per step, and to how many peers?)</p>
@@ -403,8 +389,6 @@ This asymmetry directly drives how models are split across hardware. **Tensor pa
 
 This is why Meta trained Llama 3 405B on 16,384 H100s with TP = 8 inside each NVLink node, PP = 16 across nodes and DP = 128 across replicas (plus context parallelism for its long-context phase): a "4D parallelism" configuration that matches the bandwidth hierarchy of the hardware. Rack-scale NVL72 domains let the TP or EP group grow beyond 8 GPUs. See [Chapter 28 — Multi-GPU & Distributed Training](./28_multi_gpu_and_distributed_training.md).
 
----
-
 ## Why This Matters for Model Optimization
 
 <div class="diagram">
@@ -427,8 +411,6 @@ Three rules of thumb:
 2. **Inter-node bandwidth gates gradient overlap.** If your step time is 500 ms and your exposed all-reduce is 550 ms (as in the 70B / InfiniBand example above), you have a communication bottleneck. Solutions: larger batch (fewer steps per second), gradient compression (FP8 or PowerSGD), or overlapping with backward using bucketized all-reduce (torch.DDP default behavior).
 
 3. **PCIe is a hard ceiling for offloaded inference.** If weights stream from host RAM on every forward pass, a 7B BF16 model (14 GB) can run at most 32 / 14 ≈ 2.3 forward passes per second over PCIe 4.0 x16 (≈ 4.6 over PCIe 5.0), orders of magnitude below HBM-resident decode. Offloading only works when each streamed byte is reused across a large batch. (DeepSpeed ZeRO-Infinity's NVMe tier is limited further by SSD bandwidth.)
-
----
 
 ## Key Takeaways
 
@@ -477,9 +459,3 @@ Three rules of thumb:
 | NVIDIA NVLink and NVLink Switch | NVIDIA | [nvidia.com/en-us/data-center/nvlink](https://www.nvidia.com/en-us/data-center/nvlink/) | NVLink generations, NVL72 domains, NVLink Fusion |
 | The Llama 3 Herd of Models | Llama Team, Meta, 2024 | [arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783) | 16K-GPU 4D parallelism layout (TP 8, PP 16, DP 128) |
 | Ultra Ethernet Specification 1.0 | Ultra Ethernet Consortium, 2025 | [ultraethernet.org](https://ultraethernet.org/) | Ethernet transport designed for AI and HPC |
-
----
-
-**Next:** [Chapter 13 — Reliability, Fault Tolerance & Robustness](./13_reliability_and_fault_tolerance.md) — We look at what happens when hardware fails — and why month-long training runs demand ECC, checkpointing, and silent-corruption screening.
-
-[← Back to Table of Contents](./README.md)

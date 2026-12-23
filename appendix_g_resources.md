@@ -1,14 +1,10 @@
 ---
-title: "Appendix G — Resources & Further Reading"
+title: "Books, courses and tools"
+dek: "Where to go on: books, lectures, blogs, papers and programs you can use today."
+bodyclass: no-terms
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix G — Resources & Further Reading
 
 This is a curated reading list for going deeper on every major topic in the guide. Each item is annotated with one line explaining why it earns its place here. Items are listed by name; URLs are included only when they are well-known canonical links unlikely to rot.
-
----
 
 ## Books
 
@@ -56,8 +52,6 @@ The canonical reference for analog and mixed-signal electronics. Most ML practit
 **Weste & Harris — *CMOS VLSI Design* (4th ed., Addison-Wesley)**
 Goes below the RTL abstraction into transistor-level circuit design, layout, and CMOS logic families. Relevant for Appendix A topics (fab, cells) and for understanding why FinFET changed everything.
 
----
-
 ## Online Courses & Lectures
 
 **MIT 6.004 — Computation Structures**
@@ -84,8 +78,6 @@ A community lecture series and Discord on writing fast GPU kernels: CUDA, Triton
 **fast.ai — Practical Deep Learning for Coders**
 Not a hardware course, but provides the ML context that anchors everything in Parts V–VI of this guide. Jeremy Howard's explanations of quantization and model optimization are excellent.
 
----
-
 ## YouTube Channels
 
 **Asianometry**
@@ -102,8 +94,6 @@ Deep technical analysis of chip announcements, die shots, and architecture chang
 
 **Chips and Cheese (YouTube)**
 Companion video content to the Chips and Cheese blog; focuses on microarchitecture benchmarking and analysis.
-
----
 
 ## Blogs & Technical Sites
 
@@ -136,8 +126,6 @@ Audited training and inference benchmark results across vendors. The most reliab
 
 **ARM Architecture Reference Manual**
 The definitive specification for ARM64 (AArch64) ISA. Free to download from ARM's developer site. Useful for Chapter 5 topics.
-
----
 
 ## Landmark Papers
 
@@ -174,8 +162,6 @@ Two unusually detailed accounts of frontier training runs: FP8 training, paralle
 **"Attention Is All You Need" — Vaswani et al., NeurIPS 2017**
 The Transformer paper. Understanding the architecture — what the GEMM operations are, why attention is memory-bandwidth-heavy, what the KV-cache is — is prerequisite context for Chapters 28–30.
 
----
-
 ## Standards Bodies & Specifications
 
 **OCP (Open Compute Project) — MX Number Format Specification**
@@ -192,8 +178,6 @@ The die-to-die interconnect standard described in Appendix E. Available at uciex
 
 **CXL Consortium — CXL Specification**
 The Compute Express Link standard enabling cache-coherent memory expansion (Ch 12). Available at computeexpresslink.org.
-
----
 
 ## Tools to Explore
 
@@ -221,8 +205,6 @@ OpenAI's Python-embedded language for writing GPU kernels; what `torch.compile` 
 **CACTI (HP Labs)**
 A cache/memory modeling tool for estimating SRAM area, power, and access time at different process nodes. Useful for understanding the cache design tradeoffs in Ch 9 and Ch 14. Free.
 
----
-
 ## A Final Note
 
 You have now read — or are equipped to read — every layer of the stack, from the quantum mechanics of a p-n junction to the grid-scale energy challenge of a frontier training run. The hardware landscape changes fast: new process nodes every 2–3 years, new GPU generations annually, new packaging technologies in continuous development. But first principles do not change. The transistor, the memory hierarchy, the bandwidth-compute tradeoff, and the economics of yield are the permanent lenses through which every new announcement should be interpreted.
@@ -230,9 +212,3 @@ You have now read — or are equipped to read — every layer of the stack, from
 The resources above will take you deeper in any direction. The field rewards people who understand both the silicon and the software — and there are very few of them.
 
 You now have the full picture — from sand to supercomputers. Build something with it.
-
----
-
-**Next:** [Appendix H — The Life of a Running Computer](./appendix_h_how_a_computer_runs.md) — From the power button to the idle loop: what the hardware is doing while "nothing" happens.
-
-[← Back to Table of Contents](./README.md)

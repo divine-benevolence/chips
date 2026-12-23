@@ -1,18 +1,16 @@
 ---
-title: "Chapter 14 — CPUs"
+title: "CPUs"
+tease: "one job after the other, as fast as physics allows"
+dek: "A few very clever cores that guess, reorder and look ahead, all to finish one chain of steps sooner."
+ten: "A CPU is the smartest worker in the building. It reads ahead, guesses what you will ask next and begins before you do. If the guess was wrong, it throws the work away and nobody notices. There are only a few such workers, because all that cleverness takes a lot of room."
+try: "Watch someone make breakfast and guess each next step before it happens. How often are you right? When are you wrong?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 14 — CPUs
 
 The CPU is the chip you have known your whole life — but its design philosophy is deeply specific, and understanding it explains *exactly* when a CPU is the right tool for an ML workload and when it is the wrong one. CPUs are built to finish a **single task as fast as possible**: minimize latency on a sequential stream of diverse, data-dependent instructions. Every baroque feature inside a modern CPU — out-of-order execution, superscalar issue, branch prediction, speculative execution, deep cache hierarchies — exists to serve that one goal.
 
 GPUs and TPUs exist because that goal is *not* what neural network training needs most of the time. But CPUs are not irrelevant to ML: they gate your data pipelines, handle your embedding lookups, run small-batch inference in latency-sensitive serving stacks, and sit at the center of every distributed training job orchestrating accelerators. An ML engineer who understands CPUs makes better system decisions than one who does not.
 
 > **The one-sentence version:** A CPU uses enormous amounts of silicon cleverness — out-of-order execution, branch prediction, deep caches, SIMD — to make a *sequential* program run as fast as possible on a handful of powerful cores; this is the opposite of the GPU's design, and that contrast explains almost everything about where each processor fits in the ML stack.
-
----
 
 ## The CPU Design Philosophy: Latency Over Throughput
 
@@ -54,8 +52,6 @@ The CPU's main adversaries are:
 3. **Memory latency** — DRAM is ~100 ns away; a 4 GHz clock tick is 0.25 ns.
 
 The CPU's core microarchitecture is a system of interlocking solutions to all three.
-
----
 
 ## A Modern CPU Core in Depth
 
@@ -151,7 +147,7 @@ Speculative execution is the broader policy: the CPU does not just predict branc
 
 > For ML workloads, Spectre/Meltdown mitigations cost little on compute-heavy GPU work (GPU execution is unaffected), but **data-loading pipelines, system calls, and CPU-side pre-processing** see the overhead. This is why ML engineers running on VMs should keep OS and microcode updated, but can largely focus on data I/O patterns for the performance hit.
 
----
+<div class="lab" data-lab="guess"></div>
 
 ## The Cache Hierarchy: Racing Against DRAM
 
@@ -183,8 +179,6 @@ DRAM latency is ~80–120 ns load-to-use. A 4 GHz clock ticks every 0.25 ns, so 
 ### Prefetching
 
 CPUs also have **hardware prefetchers** that detect stride patterns in memory access and issue loads speculatively before the data is requested. A sequential scan of an array triggers an aggressive stream prefetcher; random lookups cannot be prefetched. This is another reason why ML embedding lookups (random by key) stress CPUs more than sequential matrix operations.
-
----
 
 ## SIMD Units: AVX-512, ARM SVE, and AMX for ML
 
@@ -239,8 +233,6 @@ print("AMX available:", bool(result.stdout))
 
 ARM's answer to AVX-512 is architecturally different: rather than fixing the register width, **SVE makes the vector length an implementation parameter**, from 128 to 2048 bits. Software compiled for SVE runs unmodified on any SVE implementation (ACLE vector-length-agnostic programming). AWS Graviton3 uses 256-bit SVE; Fujitsu A64FX uses 512-bit SVE. Apple M-series uses ARM NEON (128-bit fixed) plus custom AMX co-processor (not the same as Intel AMX — Apple's is wider and unlocked via Accelerate framework).
 
----
-
 ## Multicore and SMT (Simultaneous Multithreading)
 
 Modern CPUs pack **multiple cores** on a single die, each a full OoO processor with its own L1 and L2 caches:
@@ -291,8 +283,6 @@ import psutil
 # memory per NUMA node not directly in psutil; use libnuma or hwloc bindings
 ```
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>A 2026 server CPU has 600–850 GB/s of memory bandwidth and terabytes of capacity; an H100 has 3.35 TB/s but only 80 GB. For a 400B-parameter MoE model where each token touches ~5 % of the weights, which machine decodes faster at batch 1, and what changes at batch 64?</p>
@@ -306,12 +296,10 @@ Modern consumer CPUs blend **fast "performance" cores (P-cores)** with **efficie
 <div class="diagram-title">Heterogeneous Core Architecture</div>
 <div class="diagram-grid cols-2">
   <div class="diagram-card accent">
-    <div class="card-icon">🚀</div>
     <div class="card-title">P-cores (Performance)</div>
     <div class="card-desc">Full OoO, deep pipeline, large L2. High clock (5+ GHz). High power. Client P-cores run AVX2 (AVX-512 and AMX are on server Xeons). Example: Intel Lion Cove (Lunar Lake, Arrow Lake).</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🔋</div>
     <div class="card-title">E-cores (Efficiency)</div>
     <div class="card-desc">Narrower OoO, shorter pipeline, L2 shared by a 4-core cluster. Lower clock. A fraction of the area and power. Example: Intel Skymont (Lunar Lake, Arrow Lake).</div>
   </div>
@@ -325,8 +313,6 @@ Modern consumer CPUs blend **fast "performance" cores (P-cores)** with **efficie
 - 546 GB/s of unified LPDDR5X memory shared by all of them
 
 The scheduler routes latency-sensitive threads to P-cores and background threads (compile jobs, daemons) to E-cores transparently. For ML inference that stays on CPU, **pin PyTorch threads to P-cores** to avoid the scheduler migrating hot threads to E-cores mid-inference.
-
----
 
 ## Server CPUs for ML: Specifications and Comparison
 
@@ -344,8 +330,6 @@ For scale: AMX performs 1,024 BF16 FLOPs (2,048 INT8 operations) per cycle per c
 
 > **Memory bandwidth now decides CPU inference.** A Xeon 6 with MRDIMM-8800 reaches ~844 GB/s and an EPYC Turin ~614 GB/s per socket, both a large step up from the ~300–460 GB/s of the previous generation. For memory-bandwidth-bound work (large embedding lookups, CPU LLM decode), channels × transfer rate matters more than core count.
 
----
-
 ## Memory Channels and Bandwidth
 
 CPU memory bandwidth is determined by: **channels × data rate × bus width**.
@@ -358,8 +342,6 @@ DDR5 also supports **sub-channel mode**: each DIMM slot actually has two 32-bit 
 
 **Contrast with GPU:** an H100 SXM provides **3.35 TB/s** of HBM3 bandwidth and a B200 8 TB/s, 4–13× a top server CPU socket at ~600–850 GB/s. This is the root reason GPUs win memory-bandwidth-bound operations like LLM decode.
 
----
-
 ## Why This Matters for Model Optimization
 
 ### When CPUs Are the Right Choice
@@ -368,32 +350,26 @@ DDR5 also supports **sub-channel mode**: each DIMM slot actually has two 32-bit 
 <div class="diagram-title">CPU Use Cases in ML Stacks</div>
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
-    <div class="card-icon">📦</div>
     <div class="card-title">Data Loading & Preprocessing</div>
     <div class="card-desc">Decode JPEG/video, tokenize text, augment images, shuffle batches. Inherently sequential, branchy, uses OS syscalls. CPU wins unconditionally.</div>
   </div>
   <div class="diagram-card green">
-    <div class="card-icon">🔍</div>
     <div class="card-title">Embedding Lookups (Recommender)</div>
     <div class="card-desc">Sparse, random-access lookups into TB-scale embedding tables. CPU NUMA + huge L3 (V-Cache) competes with GPU for sparse access patterns.</div>
   </div>
   <div class="diagram-card blue">
-    <div class="card-icon">⚡</div>
     <div class="card-title">Low-Latency Single-Query Inference</div>
     <div class="card-desc">Batch size 1, small model. Each GPU kernel launch costs ~5–20 µs of CPU-side overhead plus framework dispatch; for a model with hundreds of tiny ops, a CPU running AMX matmuls in cache can win end-to-end.</div>
   </div>
   <div class="diagram-card purple">
-    <div class="card-icon">🦙</div>
     <div class="card-title">llama.cpp / CPU LLM Decode</div>
     <div class="card-desc">Memory-bandwidth-bound decode of quantized (Q4/Q8) weights; CPU with high memory BW (Grace, EPYC) can do ~10–50 tokens/sec for 7B models.</div>
   </div>
   <div class="diagram-card orange">
-    <div class="card-icon">🎛️</div>
     <div class="card-title">Accelerator Orchestration</div>
     <div class="card-desc">CPU runs the training loop, optimizer state updates (in mixed-precision), checkpoint logic, gradient compression. GPU offloading (ZeRO-Offload) uses CPU memory.</div>
   </div>
   <div class="diagram-card cyan">
-    <div class="card-icon">🏠</div>
     <div class="card-title">On-Device / Edge Inference</div>
     <div class="card-desc">Mobile SoCs: CPU handles background workloads, pre/post-processing while NPU runs the heavy model. Apple Neural Engine offloads from CPU AMX.</div>
   </div>
@@ -478,8 +454,6 @@ with torch.no_grad():
 model_compiled = torch.compile(model, backend="inductor")
 ```
 
----
-
 ## Key Takeaways
 
 - A CPU is **latency-optimized**: it uses **out-of-order execution, register renaming, superscalar issue, branch prediction, and deep caches** to finish irregular sequential code as fast as possible — at the cost of enormous silicon per core.
@@ -528,9 +502,3 @@ model_compiled = torch.compile(model, backend="inductor")
 | A New Case for the TAGE Branch Predictor | A. Seznec, MICRO 2011 | [doi.org/10.1145/2155620.2155635](https://doi.org/10.1145/2155620.2155635) | The TAGE predictor family used in modern cores |
 | llama.cpp | G. Gerganov et al. | [github.com/ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) | CPU LLM inference and the Q4_K_M format |
 | Spectre Attacks: Exploiting Speculative Execution | P. Kocher et al., IEEE S&P 2019 | [doi.org/10.1109/SP.2019.00002](https://doi.org/10.1109/SP.2019.00002) | Speculative side channels and their mitigations |
-
----
-
-**Next:** [Chapter 15 — GPUs](./15_gpus.md) — We meet the chip that actually dominates ML training: thousands of simple cores, Tensor Cores, HBM, and the warp model that hides latency through massive multithreading instead of clever control logic.
-
-[← Back to Table of Contents](./README.md)

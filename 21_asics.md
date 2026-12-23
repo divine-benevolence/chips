@@ -1,18 +1,16 @@
 ---
-title: "Chapter 21 — ASICs (Application-Specific Integrated Circuits)"
+title: "ASICs"
+tease: "one job, no compromise, and a very large bill first"
+dek: "Know the job exactly and you can leave out everything else. The price: millions before the first chip, and no way back."
+ten: "Suppose you make the same cookie a million times. Then it pays to have a cutter made in exactly that shape. The cutter costs a lot, but each cookie is almost free. If next week everybody wants a different cookie, you are left with a very expensive piece of metal."
+try: "A shop sells one badge for 2 euros. A stamp to make them costs 50 euros, and then each badge costs 10 cents. From how many badges on is the stamp worth it?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 21 — ASICs (Application-Specific Integrated Circuits)
 
 In 2013, Google's data centers were running neural-network inference at a scale that would, within three years, require **doubling the number of data centers** to keep up — if they continued using CPUs. Instead of buying more hardware, they built their own. The result was the **TPU v1**, a chip designed for exactly one job: multiplying matrices. It ran at 700 MHz, consumed 40 W, and delivered 92 TOPS at INT8 — roughly 30× the performance-per-watt of the CPUs it replaced for inference. It was an ASIC: a chip whose function is fixed in silicon forever, optimized for a single purpose to an extent no general-purpose processor can match.
 
 The ASIC — **Application-Specific Integrated Circuit** — is the endpoint of the hardware efficiency journey. Every FPGA emulates an ASIC. Every GPU ships with fixed tensor-core arrays that are, for matrix multiplication, themselves moving toward ASIC-like specialization. When volume is high enough and the workload stable enough, an ASIC is nearly always the right answer. The entire AI infrastructure boom of 2016–2026 is, at its heart, a wave of AI ASICs either displacing or supplementing GPUs wherever inference at scale is the workload.
 
 > **The one-sentence version:** An ASIC is a chip designed and manufactured for one specific function, with every transistor, wire, and clock domain optimized for that function — giving it a 10–100× efficiency advantage over a general-purpose chip doing the same job, at the cost of complete inflexibility and massive upfront engineering expense.
-
----
 
 ## The FPGA → ASIC Spectrum
 
@@ -33,20 +31,18 @@ The ASIC — **Application-Specific Integrated Circuit** — is the endpoint of 
 
 | Category | NRE Cost | Per-unit cost | Dev time | Efficiency vs FPGA |
 |---|---|---|---|---|
-| FPGA | $0 | $500–$30K | Days–months | 1× baseline |
-| Structured ASIC | $1–5M | $10–$100 | 3–6 months | 3–5× |
-| Standard-cell ASIC (28 nm) | $3–10M | $2–$50 | 9–18 months | 5–20× |
-| Standard-cell ASIC (7 nm) | $30–80M | $5–$200 | 18–30 months | 10–40× |
-| Standard-cell ASIC (3 nm) | $200–500M | $10–$500 | 24–36 months | 15–60× |
-| Full-custom ASIC | $100M+ | Low | 3–5 years | 20–100× |
+| FPGA | <span class="usd">$</span>0 | <span class="usd">$</span>500–<span class="usd">$</span>30K | Days–months | 1× baseline |
+| Structured ASIC | <span class="usd">$</span>1–5M | <span class="usd">$</span>10–<span class="usd">$</span>100 | 3–6 months | 3–5× |
+| Standard-cell ASIC (28 nm) | <span class="usd">$</span>3–10M | <span class="usd">$</span>2–<span class="usd">$</span>50 | 9–18 months | 5–20× |
+| Standard-cell ASIC (7 nm) | <span class="usd">$</span>30–80M | <span class="usd">$</span>5–<span class="usd">$</span>200 | 18–30 months | 10–40× |
+| Standard-cell ASIC (3 nm) | <span class="usd">$</span>200–500M | <span class="usd">$</span>10–<span class="usd">$</span>500 | 24–36 months | 15–60× |
+| Full-custom ASIC | <span class="usd">$</span>100M+ | Low | 3–5 years | 20–100× |
 
-The "NRE cost" (**Non-Recurring Engineering** cost) at leading nodes is dominated by **mask set costs** (EUV multi-patterning masks at 3 nm run $15–30M per full mask set) plus design, verification, and validation. The transition from FPGA to 7 nm ASIC is only economically justified when the per-unit savings multiplied by the volume exceeds the NRE — a break-even that takes millions of units at commodity prices.
+The "NRE cost" (**Non-Recurring Engineering** cost) at leading nodes is dominated by **mask set costs** (EUV multi-patterning masks at 3 nm run <span class="usd">$</span>15–30M per full mask set) plus design, verification, and validation. The transition from FPGA to 7 nm ASIC is only economically justified when the per-unit savings multiplied by the volume exceeds the NRE — a break-even that takes millions of units at commodity prices.
 
 ### Standard-Cell ASIC: The Industry Standard
 
 The vast majority of AI ASICs (TPUs, Trainium, Groq, etc.) are **standard-cell ASICs**: the designer writes RTL (Verilog/SystemVerilog), runs it through synthesis (mapping to a library of standard cells — pre-characterized NAND, NOR, DFF, MUX cells), then runs automated place-and-route. The tools optimize for power, performance, and area (PPA). See [Chapter 31](./31_chip_design_flow.md) for the full design flow.
-
----
 
 ## The NRE Cost and Volume Break-Even
 
@@ -102,7 +98,7 @@ print(f"28nm ASIC break-even: {V_star_28nm:,.0f} units")
 
 The take-away: even a **28 nm ASIC breaks even at ~500 units** when replacing a high-end FPGA. For hyperscalers deploying at 100,000+ unit scale, the 7 nm ASIC is the obvious choice every time.
 
----
+<div class="lab" data-lab="asic"></div>
 
 ## Why ASICs Win on Efficiency
 
@@ -138,8 +134,6 @@ An ASIC's efficiency advantage comes from removing everything the workload doesn
 The GPU must be a **general-purpose parallel processor** — it needs warp schedulers, branch support, register files for arbitrary kernel state, L1/L2 caches for irregular access patterns, FP64 for scientific computing, and wide I/O for diverse workloads. An AI ASIC has none of that. It is a matmul engine with just enough control logic to feed it.
 
 This is why a TPU v4 (275 TFLOP/s bf16 on a 7 nm die) and an H100 (989 TFLOP/s on 4 nm) land within a small factor of each other in performance per watt despite very different designs: the TPU spends almost no area on generality, the GPU spends its area on a newer node and a bigger die. The TPU's decisive advantage is cost: Google pays for wafers, not for NVIDIA's margins.
-
----
 
 ## The AI-ASIC Boom: A Tour of the Landscape
 
@@ -186,7 +180,7 @@ Groq's architecture is the most unusual in the landscape. Rather than use HBM, t
 
 > **Why so fast?** Decode is memory-bound, and Groq trades capacity for bandwidth: ~80 TB/s of SRAM per chip, multiplied across hundreds of chips that each hold a slice of the model, so every weight is read from SRAM instead of HBM.
 
-In December 2025 **NVIDIA** signed a ~$20B non-exclusive licensing deal for Groq's inference technology and hired its founder and much of its team; GroqCloud continues independently. NVIDIA's first product from it, the **Groq 3 LPX** rack (256 LPUs, 128 GB of SRAM), is positioned as a decode co-processor beside Vera Rubin NVL72 racks. The SRAM-only idea has gone mainstream.
+In December 2025 **NVIDIA** signed a ~<span class="usd">$</span>20B non-exclusive licensing deal for Groq's inference technology and hired its founder and much of its team; GroqCloud continues independently. NVIDIA's first product from it, the **Groq 3 LPX** rack (256 LPUs, 128 GB of SRAM), is positioned as a decode co-processor beside Vera Rubin NVL72 racks. The SRAM-only idea has gone mainstream.
 
 ### Cerebras Wafer-Scale Engine (WSE)
 
@@ -219,8 +213,6 @@ Cerebras went public on Nasdaq in May 2026 (one of the year's largest IPOs) and 
 Etched's **Sohu** chip represents the most extreme specialization bet: **hardwire the transformer architecture** — attention, MLP, residual connections — at the transistor level. There is no instruction set; the "program" is the physical circuit. Every mm² of silicon performs exactly one transformer operation, with optimal wire lengths and no fetch/decode overhead.
 
 Etched has claimed very high transformer throughput for an 8-chip Sohu server; those figures had not been independently verified at the time of writing. The risk is plain: if attention is replaced (state space models, linear attention, etc.), a hardwired chip loses its advantage. It is the ultimate bet that the transformer architecture is here to stay.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -261,8 +253,6 @@ Why do Google, AWS, Meta, Microsoft, and others build ASICs instead of buying NV
 </div>
 </div>
 
----
-
 ## The ASIC Risk: Inflexibility vs Fast-Moving Models
 
 The ASIC's strength — being optimized for one thing — is also its existential risk in a field that changes as fast as deep learning.
@@ -276,8 +266,6 @@ The ASIC's strength — being optimized for one thing — is also its existentia
 Google has mitigated this by making TPU systolic arrays **programmable at the VLIW instruction level** (each TPU core has a simple instruction set), so new dataflows can be expressed without new hardware. Groq's fully static scheduling makes algorithm changes harder but not impossible — the compiler handles new model architectures as long as they decompose into matrix multiplications.
 
 **Why training favors flexibility:** Research training workloads change monthly. A researcher testing a new attention mechanism needs hardware that runs their modified kernel today, not in 24 months after a new ASIC is taped out. This is why **GPU clusters dominate research training** and ASICs dominate **production inference** — the workload is stable in production, variable in research.
-
----
 
 ## ASIC Examples at a Glance
 
@@ -294,8 +282,6 @@ Google has mitigated this by making TPU systolic arrays **programmable at the VL
 | Maia 200 | Microsoft | Inference | ~10 PFLOP/s FP4 | 216 GB HBM3e, 7 TB/s | 3 nm; ~750 W |
 
 Throughput in each chip's headline format; see the [Accelerator Atlas](./atlas.md) for comparable dense figures.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -317,14 +303,12 @@ Throughput in each chip's headline format; see the [Accelerator Atlas](./atlas.m
 </div>
 </div>
 
----
-
 ## Key Takeaways
 
 - An **ASIC** is fixed-function silicon optimized entirely for one application, giving **10–100× better efficiency** than a general-purpose chip by eliminating every transistor not needed for the task.
 - The spectrum runs **FPGA → structured ASIC → standard-cell ASIC → full-custom ASIC**; standard-cell ASICs are the industry standard, synthesized from RTL using commercial EDA tools.
-- **NRE cost** at 7 nm is $30–80M for a mask set + design; this only makes sense when deploying **thousands to millions of units**, where per-unit savings overwhelm the fixed cost.
-- The **volume break-even** formula: $V^* = N / (F - A)$ — at $50M NRE and $9,800 unit savings, break-even is ~5,100 units; for hyperscalers at 100K+ units, ASIC economics are decisive.
+- **NRE cost** at 7 nm is <span class="usd">$</span>30–80M for a mask set + design; this only makes sense when deploying **thousands to millions of units**, where per-unit savings overwhelm the fixed cost.
+- The **volume break-even** formula: $V^* = N / (F - A)$ — at <span class="usd">$</span>50M NRE and <span class="usd">$</span>9,800 unit savings, break-even is ~5,100 units; for hyperscalers at 100K+ units, ASIC economics are decisive.
 - The **AI-ASIC boom** includes Google TPU (systolic array, now split into training and inference chips), AWS Trainium/Inferentia (NeuronCore), Microsoft Maia, Meta MTIA, Groq LPU (SRAM-only; licensed to NVIDIA), Cerebras WSE (wafer-scale), and extreme bets like Etched's transformer-specific design.
 - **Hyperscalers build ASICs** for cost control, supply chain independence, workload co-design, and power efficiency — each 2× TOPS/W improvement directly halves the data center electricity bill.
 - The **key risk** is inflexibility: a 2020 transformer ASIC cannot run a 2024 state-space model efficiently. This is why research/training stays on GPUs — only production inference workloads are stable enough to justify silicon.
@@ -332,7 +316,7 @@ Throughput in each chip's headline format; see the [Accelerator Atlas](./atlas.m
 ## Check Yourself
 
 <details class="check">
-<summary>An ASIC costs $120M in NRE and $800 per unit; the GPU it replaces costs $25,000. What is the break-even volume?</summary>
+<summary>An ASIC costs <span class="usd">$</span>120M in NRE and <span class="usd">$</span>800 per unit; the GPU it replaces costs <span class="usd">$</span>25,000. What is the break-even volume?</summary>
 <p>V* = 120,000,000 / (25,000 − 800) ≈ 4,960 units. Hyperscalers deploying hundreds of thousands of accelerators clear that easily; a startup selling a few hundred does not.</p>
 </details>
 
@@ -361,10 +345,4 @@ Throughput in each chip's headline format; see the [Accelerator Atlas](./atlas.m
 | Announcing Amazon EC2 Trn3 UltraServers | AWS, Dec 2025 | [aws.amazon.com/about-aws/whats-new/2025/12/am…](https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-ec2-trn3-ultraservers) | Trainium3 specs; Trainium4 with NVLink Fusion |
 | Maia 200: The AI accelerator built for inference | Microsoft, Jan 2026 | [blogs.microsoft.com/blog/2026/01/26/maia-200-…](https://blogs.microsoft.com/blog/2026/01/26/maia-200-the-ai-accelerator-built-for-inference/) | Maia 200 specs |
 | Our next-generation Meta Training and Inference Accelerator (MTIA v2) | Meta, 2024 | [ai.meta.com/blog/next-generation-meta-trainin…](https://ai.meta.com/blog/next-generation-meta-training-inference-accelerator-AI-MTIA/) | MTIA v2 throughput, SRAM, power |
-| Nvidia confirms $20 billion Groq deal | Tom's Hardware, 2025 | [tomshardware.com/tech-industry/semiconductors…](https://www.tomshardware.com/tech-industry/semiconductors/nvidia-confirms-20-billion-groq-deal-to-bolster-ai-inference-dominance) | NVIDIA–Groq licensing deal and Groq 3 LPX |
-
----
-
-**Next:** [Chapter 22 — SoCs](./22_socs.md) — We see how CPU, GPU, NPU, ISP, and all the chips we've studied are integrated onto a single die — and why that integration is what makes mobile AI and Apple's M-series possible.
-
-[← Back to Table of Contents](./README.md)
+| Nvidia confirms <span class="usd">$</span>20 billion Groq deal | Tom's Hardware, 2025 | [tomshardware.com/tech-industry/semiconductors…](https://www.tomshardware.com/tech-industry/semiconductors/nvidia-confirms-20-billion-groq-deal-to-bolster-ai-inference-dominance) | NVIDIA–Groq licensing deal and Groq 3 LPX |

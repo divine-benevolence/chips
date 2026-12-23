@@ -1,18 +1,16 @@
 ---
-title: "Chapter 28 — Multi-GPU & Distributed Training"
+title: "Many chips, one model"
+tease: "where to cut, and what then has to travel"
+dek: "No single chip can hold or train a large model. There are four or five ways to cut it, and the wires decide which one works."
+ten: "A puzzle with a million pieces needs many tables. You can give each table its own puzzle and compare notes. You can cut one puzzle into corners. Or one table sorts and the next one builds. Whatever you choose, people have to walk between the tables, and if they walk too much, nobody is puzzling."
+try: "Do a jigsaw with three people at one table. Then split the pieces over two rooms. What did you spend the time on?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 28 — Multi-GPU & Distributed Training
 
 [Chapter 27](./27_why_gpus_won_ai.md) ended on a promise: the same matmul-everywhere structure that fits one GPU also *shards* cleanly across many. This chapter cashes that in. It is the dedicated tour of why a single GPU is not enough for modern models, and of every way the field has invented to split a training job across tens, hundreds, or tens of thousands of GPUs.
 
 The starting point is not a strategy — it's a constraint. An H100 has 80 GB of HBM ([Ch 9](./09_memory_types.md), [Ch 15](./15_gpus.md)). A 70-billion-parameter model, *just to hold the numbers needed to train it*, needs well over a terabyte. The arithmetic is unforgiving and it forces the entire field of distributed training: **you must shard, and the only question is how.** Each answer — data, tensor, pipeline, sequence, expert parallelism — splits the work along a different axis, communicates a different thing, uses a different collective operation, and demands a different interconnect ([Ch 12](./12_buses_and_interconnects.md)). A real cluster combines several at once, mapping each onto the layer of the network whose bandwidth it needs.
 
 > **The one-sentence version:** A modern model won't fit in one GPU's memory or finish in one GPU's lifetime, so you split it — across the batch (data parallel), across each matmul (tensor parallel), across layers (pipeline parallel), across the sequence, or across experts — and the interconnect bandwidth between GPUs decides which splits are even viable.
-
----
 
 ## Why a Single GPU Isn't Enough: The Memory Math
 
@@ -90,8 +88,6 @@ for name, p in [("7B", 7e9), ("70B", 70e9), ("405B", 405e9)]:
     print(f"{name:>5}: {gb:8.0f} GB states  ->  {gb/80:5.1f}× one 80 GB GPU")
 # 7B:    112 GB ->  1.4× ;  70B: 1120 GB -> 14.0× ;  405B: 6480 GB -> 81.0×
 ```
-
----
 
 ## The Parallelism Dimensions
 
@@ -333,8 +329,6 @@ DeepSeek-V3 proves the point from the other direction. It trained on 2,048 H800s
 <div class="ds-foot">The layout follows the fabric: TP rides NVLink when it is fast; when it is not, pipeline and expert parallelism take its place.</div>
 </div>
 
----
-
 ## Collective Communication: The Glue
 
 Every strategy above is named by a **collective communication primitive** — an operation where a group of GPUs cooperatively move/combine data. These are implemented by **NCCL** (NVIDIA Collective Communications Library), the GPU-aware MPI of deep learning, which picks ring or tree algorithms and routes over NVLink/InfiniBand automatically.
@@ -383,7 +377,7 @@ The beautiful property: the per-GPU traffic is **independent of $N$** for large 
 
 The reason all this is even tractable is **overlap**: communication is launched on a separate CUDA stream and runs *while* the GPUs are still computing. DDP fires each layer's gradient all-reduce the moment that layer's backward finishes, so the reduction of early layers overlaps the backward of later ones. FSDP prefetches the *next* layer's param all-gather while the current layer computes. As long as the exposed (non-overlapped) comms time is less than the compute time, scaling stays efficient; when the link is too slow, comms becomes the exposed Amdahl serial fraction ([Ch 8](./08_parallel_processing.md)) that caps your speedup.
 
----
+<div class="lab" data-lab="ring"></div>
 
 ## Python: A Minimal DDP Sketch and a Memory Estimator
 
@@ -454,8 +448,6 @@ print(estimate_per_gpu_gb(70_000_000_000, dp=64, zero_stage=3))       # FSDP:   
 print(estimate_per_gpu_gb(70_000_000_000, dp=8, tp=8, zero_stage=1))  # TP=8+ZeRO-1: 68.1 GB -> fits
 ```
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>Ring all-reduce time barely depends on the number of GPUs, yet large runs still hit a scaling wall. If bandwidth per GPU is constant, what is growing with N that the ring formula leaves out, and which collective would you switch to for the small tensors where it bites?</p>
@@ -492,7 +484,6 @@ The decision flows directly from three numbers: model size, GPU memory, and inte
 <div class="fc-caption">Start at the top and add techniques only when the previous answer is no. Large runs end at the bottom box: tensor parallel inside an NVLink domain, pipeline across nodes, data/FSDP across replicas.</div>
 </div>
 <!-- /flowchart:parallelism -->
-</div>
 
 | Strategy | Splits | Communicates | Collective | Memory saved | Needs |
 |----------|--------|--------------|:----------:|:------------:|-------|
@@ -508,8 +499,6 @@ Two rules of thumb that fall out of the whole chapter:
 
 1. **Memory chooses the *minimum* sharding; bandwidth chooses *how* you shard.** First make it fit (FSDP/TP/PP), then arrange the axes so the chattiest collective (TP's per-layer all-reduce) rides the fastest link (NVLink) and the infrequent one (DP gradient all-reduce) sits where it can overlap.
 2. **"It won't fit" is never a dead end.** FSDP-shard the state, TP-split the matmul, PP-split the depth, or offload to CPU/NVMe ([Ch 12](./12_buses_and_interconnects.md), [Ch 29](./29_memory_hierarchy_in_action.md)) — each trades memory for a different, quantifiable comms cost.
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -542,8 +531,6 @@ Two rules of thumb that fall out of the whole chapter:
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -596,9 +583,3 @@ Two rules of thumb that fall out of the whole chapter:
 | DeepSeek-V3 Technical Report | DeepSeek-AI, 2024 | [arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437) | DualPipe, EP64, no TP on H800 |
 | Bringing HPC Techniques to Deep Learning (ring all-reduce) | Gibiansky (Baidu), 2017 | [andrew.gibiansky.com/blog/machine-learning/ba…](https://andrew.gibiansky.com/blog/machine-learning/baidu-allreduce/) | Bandwidth-optimal ring all-reduce |
 | NCCL documentation | NVIDIA | [docs.nvidia.com/deeplearning/nccl/user-guide/…](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html) | Collective semantics and algorithms |
-
----
-
-**Next:** [Chapter 29 — Memory Hierarchy in Action](./29_memory_hierarchy_in_action.md) — We drop from the cluster back down to a single GPU's HBM and show how the memory hierarchy drives the KV cache, batching and activation memory.
-
-[← Back to Table of Contents](./README.md)

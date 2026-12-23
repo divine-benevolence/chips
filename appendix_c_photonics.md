@@ -1,10 +1,10 @@
 ---
-title: "Appendix C — Photonics & Optical Interconnect"
+title: "Light instead of wires"
+tease: "why optics is moving into the package"
+dek: "Copper gets tired after a few metres. Light does not. So the lasers creep closer and closer to the chip."
+ten: "Shouting down a long corridor gets quieter and quieter. A torch can be seen from far away. Electricity in a wire is like shouting, and light in a glass thread is like the torch. Big computer halls already use light between rooms. Now people want to start the light right beside the chip."
+try: "Put a torch at the end of a long corridor in the dark and signal your name with short and long flashes. Then try to whisper it the same way."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Appendix C — Photonics & Optical Interconnect
 
 Every major bottleneck in large-scale AI training eventually traces back to moving data: between GPU registers and SRAM, between SRAM and HBM, between GPUs on a node, between nodes across a switch fabric, between racks across a datacenter. As explored in [Chapter 12](./12_buses_and_interconnects.md), interconnect bandwidth — not raw compute FLOPS — increasingly determines training throughput in large clusters. Electrical signaling has served magnificently for five decades, but physics is closing in: at the bandwidths required to feed clusters of thousands of GPUs, copper traces on a PCB consume too much power, cannot reach far enough, and cannot scale further without prohibitive cost.
 
@@ -13,8 +13,6 @@ Light offers an escape. Photons travel without resistive loss, can multiplex man
 Beyond interconnect, a more speculative idea is **optical computing**: performing the matrix multiplications of neural networks in the analog optical domain, using interferometers rather than transistors. This idea has genuine physical appeal but honest technical limitations that are worth understanding clearly.
 
 > **The one-sentence version:** Light is replacing electrons for long-distance data movement in datacenters (done today), is being integrated directly into chip packages to eliminate electrical SerDes bottlenecks (co-packaged optics, commercially arriving now), and is being explored as a compute substrate for linear algebra — though analog optical compute faces fundamental challenges that keep it at research stage.
-
----
 
 ## Why Electrical Interconnect Is Running Out of Road
 
@@ -46,7 +44,7 @@ A cluster of 10,000–100,000+ GPUs (NVIDIA's Eos had 10,752 H100s; Meta built t
 
 For deep background on multi-GPU topologies and parallelism strategies, see [Chapter 12](./12_buses_and_interconnects.md) and [Chapter 28](./28_multi_gpu_and_distributed_training.md).
 
----
+<div class="lab" data-lab="light"></div>
 
 ## Silicon Photonics Basics
 
@@ -86,15 +84,13 @@ An optical link needs four elements: a light source, a modulator, a waveguide, a
 
 The absence of a manufacturable on-chip silicon laser is the primary fabrication challenge for fully integrated silicon photonics. It is being addressed incrementally but is not solved for high-volume production as of 2026; CPO products use external laser modules that can be replaced from the front panel.
 
----
-
 ## Optical Interconnect: The Pluggable-to-Co-Packaged Transition
 
 ### Pluggable Optics (Today's Standard)
 
 Today, optical connectivity in datacenters uses **pluggable optical transceivers** — modules (QSFP-DD, OSFP, 800G forms) that plug into a switch ASIC's front-panel ports. The module contains the laser, modulators, photodetectors, and all optics; it connects to the ASIC via a high-speed electrical interface (typically CAUI-4 or 112 Gbaud PAM4).
 
-A 400G QSFP-DD module consumes ~8–12 W and costs $500–2000 (2024). An 800G OSFP consumes ~15–20 W. For a 51.2 Tb/s switch with 64 × 800G ports, the 64 optical modules alone consume ~1 kW and occupy the entire front panel.
+A 400G QSFP-DD module consumes ~8–12 W and costs <span class="usd">$</span>500–2000 (2024). An 800G OSFP consumes ~15–20 W. For a 51.2 Tb/s switch with 64 × 800G ports, the 64 optical modules alone consume ~1 kW and occupy the entire front panel.
 
 The fundamental limitation: **the electrical reach from ASIC to module cage is ~5–10 cm**, requiring significant SerDes equalization power. As port rates rise from 800G to 1.6T and beyond, this SerDes-to-module path becomes the dominant power draw of the switch system.
 
@@ -155,8 +151,6 @@ The natural extension of CPO for switches is **optical I/O for GPU/accelerator p
 
 Ayar Labs' TeraPHY is specifically targeted at this use case: a companion optical chiplet that plugs into a GPU or TPU package and provides optical I/O. As of 2026, this is in customer sampling/pre-production rather than volume deployment. The technical challenge is that GPU-to-GPU bandwidth requirements (NVLink 4.0 at 900 GB/s total between two H100s) demand a very large number of optical lanes, each with its own modulator, detector, and laser tap — integrating this reliably at scale is non-trivial.
 
----
-
 ## Wavelength Division Multiplexing (WDM)
 
 One of optical interconnect's major advantages over electrical is **WDM**: multiple independent data channels can simultaneously occupy the same waveguide or fiber, each at a different wavelength, completely non-interfering. This is physically impossible for electrical signals on a wire.
@@ -170,8 +164,6 @@ For datacenter CPO, using 4–8 WDM channels per waveguide multiplies bandwidth 
 $$\text{Total bandwidth} = N_{\text{channels}} \times B_{\text{per channel}} \times N_{\text{waveguides}}$$
 
 At 8 channels × 100 Gbps × 16 waveguides = 12.8 Tbps bidirectional — achievable in a small package footprint.
-
----
 
 ## Optical / Photonic Computing: The Promise and the Honest Limits
 
@@ -243,8 +235,6 @@ Being precise about the state of the technology in late 2026:
 
 **Optical compute for fixed-weight small-model inference**: The most plausible near-term niche — small, fixed networks (e.g., optical LIDAR processing, sensor fusion, scientific ML) where weights are rarely changed and the energy advantage of passive linear computation outweighs the ADC overhead.
 
----
-
 ## Silicon Photonics in AI Hardware: The Near-Term Reality
 
 The place where photonics *has* a clear, near-term impact on ML infrastructure is in the **network fabric** connecting GPUs:
@@ -295,8 +285,6 @@ print(f"Energy savings: {result['savings_pct']:.0f}%")
 
 > Put the result next to the compute: 1,024 GPUs at 700 W running a 10-second step use about 7,200 kJ, so the all-reduce's optics account for roughly 2% of the step's energy, and CPO saves about 1.3%. The bigger wins from CPO are power per port (which caps how many links a switch can carry), reliability and density. That is the honest version of the photonics case: optics matter because they set how big and how well-connected a cluster can be within a power budget, not because the bits themselves are expensive.
 
----
-
 ## Looking Further: Integrated Photonics and the Post-2030 Horizon
 
 Several longer-range photonics directions are worth tracking:
@@ -308,8 +296,6 @@ Several longer-range photonics directions are worth tracking:
 **All-optical networks**: datacenter networks built entirely on optical switching (without electrical switch ASICs), using optical circuit switches (OCS) or optical packet switches. Google's Jupiter data-centre network and its TPU pods (since TPU v4) use MEMS-based optical circuit switches ("Apollo") to reconfigure topology; all-optical packet switching at high speed remains research-level.
 
 **Mid-board optics and on-board optics**: intermediate stages between fully pluggable and fully co-packaged. Mid-board optics (MBO) moves the optical engine onto the PCB close to the ASIC, reducing electrical reach without the full packaging complexity of CPO. This is commercially available today from Inphi/Marvell, Intel, and others.
-
----
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -329,8 +315,6 @@ Interconnect is the scaling bottleneck you cannot optimize away with quantizatio
 **Cluster power budgets**: A datacenter running 10,000 H100s at 700 W each = 7 MW of GPU power. Switches and optics typically add on the order of 5–15 %, a share that grows with cluster size and link speed. CPO's efficiency improvement translates directly to either more GPUs per facility or reduced cooling costs — both of which affect the economics of your training run.
 
 For the broader trajectory of interconnect, packaging, and how they shape next-generation cluster design, see [Chapter 12](./12_buses_and_interconnects.md), [Chapter 35](./35_where_the_industry_is_headed.md), and [Appendix E](./appendix_e_packaging.md).
-
----
 
 ## Key Takeaways
 
@@ -381,9 +365,3 @@ For the broader trajectory of interconnect, packaging, and how they shape next-g
 | Lightmatter Passage | Lightmatter | [lightmatter.co](https://lightmatter.co/) | Photonic interposer and interconnect |
 | Jupiter Evolving: Transforming Google's Datacenter Network via Optical Circuit Switches | Poutievski et al., SIGCOMM 2022 | [doi.org/10.1145/3544216.3544265](https://doi.org/10.1145/3544216.3544265) | Optical circuit switching at scale |
 | TPU v4: An Optically Reconfigurable Supercomputer | Jouppi et al., ISCA 2023 | [arxiv.org/abs/2304.01433](https://arxiv.org/abs/2304.01433) | OCS in TPU pods |
-
----
-
-**Next:** [Appendix D — Power & Thermals](./appendix_d_power_and_thermals.md) — We trace where the watts go, from the transistor switch to the data-centre cooling plant, and why power is now the binding constraint.
-
-[← Back to Table of Contents](./README.md)

@@ -1,18 +1,16 @@
 ---
-title: "Chapter 3 — Number Representation"
+title: "Numbers as bits"
+tease: "how a row of on and off becomes −3 or 0.1"
+dek: "A chip stores only rows of bits. A rule says which number the row stands for, and the rule decides what goes wrong."
+ten: "A chip has no numbers inside, only rows of on and off. People agreed on a code, like a secret alphabet: this row means 5, that row means minus 5. If your row is short, you can only write a few numbers, and all the others must be rounded to the nearest one. That is why computers are sometimes a tiny bit wrong."
+try: "Count to 31 on one hand. Thumb is 1, then 2, 4, 8 and 16. Add up the fingers that are up."
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 3 — Number Representation
 
 The gates and adders from [Chapter 2](./02_transistors_to_logic.md) operate on bits. But what *are* those bits representing? When PyTorch stores a weight tensor as `torch.float32`, exactly which pattern of 32 bits is written into memory, and why? When you quantize to `int8`, what do those 8 bits mean, and what is lost? This chapter builds number representation from first principles: unsigned binary, signed integers, fixed-point, and finally floating point — all the way through to the IEEE-754 standard that governs every `float32` computation you have ever run.
 
 This chapter is the **foundation for Chapter 23** ([Number Formats Deep Dive](./23_number_formats_deep_dive.md)), which extends these ideas to FP16, BF16, FP8, FP4, and microscaling formats. Every analysis there assumes you understand the material here. We will write Python code that reaches inside NumPy arrays and reads the raw bits — this is not abstract; it is the exact binary representation sitting in GPU memory while your model runs.
 
 > **The one-sentence version:** Every number stored in a chip is a fixed-width pattern of bits; the *interpretation scheme* — unsigned, two's complement, fixed-point, or floating-point — determines the mapping between bit pattern and mathematical value, and that choice governs precision, dynamic range, overflow behaviour, and ultimately your model's accuracy and speed.
-
----
 
 ## Bits, Bytes, and Words
 
@@ -33,8 +31,6 @@ The width of a data type directly determines **memory consumption** and **bandwi
 $$\text{model memory (bytes)} = \text{parameters} \times \text{bytes per parameter}$$
 
 A 7-billion-parameter model in FP32 costs $7 \times 10^9 \times 4 = 28\,\text{GB}$; in INT8 it is 7 GB; in INT4 it is 3.5 GB. The bit width is not an abstraction — it is the first thing that determines whether a model fits on your GPU.
-
----
 
 ## Unsigned Binary
 
@@ -67,8 +63,6 @@ For an N-bit unsigned integer: range is $[0,\; 2^N - 1]$. A `uint8` spans 0–25
 | F | 1111 | 15 |
 | FF | 11111111 | 255 |
 | 1A3B | 0001 1010 0011 1011 | 6715 |
-
----
 
 ## Signed Integers: Two's Complement
 
@@ -162,8 +156,6 @@ print(a8 + np.uint8(1))   # [0]  ← 255 + 1 wraps to 0
 
 Overflow is silent in hardware (no exception is raised unless the ISA has overflow flags). This matters for quantization: if your INT8 accumulator overflows, you get wrong answers — which is why quantized neural network frameworks clip values to the representable range and use wider accumulators (INT32) for partial sums.
 
----
-
 ## Fixed-Point Representation
 
 **Fixed-point** numbers are integers with an *implicit* binary point at a fixed position. If you have an N-bit integer but agree that the binary point is M positions from the right, the value is:
@@ -206,8 +198,6 @@ print(f"~1.0  → 0x{enc2:04X} → {fixed_point_decode(enc2, 15):.7f}")
 $$x_{\text{quant}} = \text{clip}\!\left(\text{round}\!\left(\frac{x}{s}\right) + z,\; -128,\; 127\right)$$
 
 you are encoding a float as a scaled integer — exactly fixed-point arithmetic. The hardware does integer MACs, and the scaling is "applied" at the output. Fixed-point does not require special hardware; the same integer adder and multiplier from Chapter 2 handle it. The only requirement is that scale factors are tracked by software or baked into separate hardware paths.
-
----
 
 ## Floating Point from First Principles
 
@@ -339,8 +329,6 @@ print(a + b - a)                  # 0.0
 # (At 1e7 the spacing is exactly 1.0, so 1e7 + 1 is still representable.)
 ```
 
----
-
 ## Biasing, Subnormals, and Special Values
 
 ### The Bias Convention
@@ -386,8 +374,6 @@ print(tiny_normal / 2 == 0)                 # False (gradual underflow)
 
 NaN propagation in training — a weight update producing `nan` then multiplying everything — is a common failure mode for FP16 mixed-precision training when loss scaling is misconfigured.
 
----
-
 ## Rounding Modes
 
 When a result cannot be represented exactly, the hardware must **round**. IEEE-754 specifies five modes:
@@ -403,8 +389,6 @@ When a result cannot be represented exactly, the hardware must **round**. IEEE-7
 A sixth scheme matters in ML even though IEEE-754 does not define it: **stochastic rounding**, which rounds up with probability equal to the fractional distance to the next value. It is unbiased *in expectation*, so many tiny updates that RNE would round away still move a low-precision weight on average. Graphcore IPUs and AWS Trainium support it in hardware, and several FP8/FP4 training recipes use it for gradients.
 
 **Round to nearest ties to even (banker's rounding)** is the default for IEEE-754. "Ties to even" means when a result is exactly halfway between two representable values, round to whichever has an even LSB in the mantissa. This eliminates statistical bias in repeated rounding — important for long accumulations in ML training.
-
----
 
 ## Precision vs Dynamic Range: The Central Trade-Off
 
@@ -445,7 +429,6 @@ This tension is the root of why **BF16 (Brain Float 16)** was invented. Drawn to
 <div class="bitfield"><div class="bf-seg sign" style="flex:1">S<small>1</small></div><div class="bf-seg exponent" style="flex:8">exponent<small>8 bits</small></div><div class="bf-seg mantissa" style="flex:7">mantissa<small>7 bits</small></div></div>
 <div class="bitfield-label">BF16 · bias 127 · FP32's range with 8 bits of significand</div>
 
-
 | Format | Sign | Exponent | Mantissa | Total | Range | Precision |
 |--------|:----:|:--------:|:--------:|:-----:|-------|-----------|
 | FP32 | 1 | 8 | 23 | 32 | ≈ 10⁻³⁸ to 10³⁸ | ~7 decimal digits |
@@ -453,8 +436,6 @@ This tension is the root of why **BF16 (Brain Float 16)** was invented. Drawn to
 | BF16 | 1 | 8 | 7 | 16 | same as FP32 | ~2 decimal digits |
 
 FP16 has more precision (10 mantissa bits vs BF16's 7) but far less range (5 vs 8 exponent bits). In training, **range matters more** than precision: gradients span many orders of magnitude, and FP16's narrow range causes overflow (producing +inf) or requires aggressive loss scaling. BF16 retains FP32's exponent, avoiding overflow with simpler tooling. Chapter 23 extends this to FP8 (two variants: E4M3 and E5M2), FP4, INT8, INT4, and microscaling formats.
-
----
 
 ## Demonstrating Catastrophic Cancellation
 
@@ -505,8 +486,6 @@ Try any value in any format below. Click bits to flip them and watch the decoded
 
 <div class="lab" data-lab="bits"><noscript><div class="lab-noscript">The bit explorer needs JavaScript.</div></noscript></div>
 
----
-
 ## Two's Complement and Floating Point Together
 
 ```python
@@ -529,8 +508,6 @@ print("\n=== FP32 examples ===")
 for v in [0.0, 1.0, -1.0, 0.1, 1e38, float('inf')]:
     show_float32(v)
 ```
-
----
 
 ## Why This Matters for Model Optimization
 
@@ -563,8 +540,6 @@ for v in [0.0, 1.0, -1.0, 0.1, 1e38, float('inf')]:
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -614,9 +589,3 @@ for v in [0.0, 1.0, -1.0, 0.1, 1e38, float('inf')]:
 | Accuracy and Stability of Numerical Algorithms, 2nd ed. | N. Higham, SIAM 2002 | [doi.org/10.1137/1.9780898718027](https://doi.org/10.1137/1.9780898718027) | Error bounds for recursive vs pairwise summation |
 | A Study of BFLOAT16 for Deep Learning Training | D. Kalamkar et al., 2019 | [arxiv.org/abs/1905.12322](https://arxiv.org/abs/1905.12322) | Why an FP32-range 16-bit format trains without loss scaling |
 | CUDA C++ Programming Guide: floating-point standard and intrinsics | NVIDIA | [docs.nvidia.com/cuda/cuda-c-programming-guide](https://docs.nvidia.com/cuda/cuda-c-programming-guide/) | Denormal handling and flush-to-zero on GPUs |
-
----
-
-**Next:** [Chapter 4 — Anatomy of a Processor](./04_anatomy_of_a_processor.md) — We wire these number representations and adders together into a full CPU — fetch, decode, execute, and the pipeline.
-
-[← Back to Table of Contents](./README.md)

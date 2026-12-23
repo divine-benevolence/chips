@@ -1,18 +1,16 @@
 ---
-title: "Chapter 9 — Memory Types & Technologies"
+title: "Kinds of memory"
+tease: "small and fast, or large and slow"
+dek: "Fast memory is small, large memory is slow. Every chip stacks several kinds and hopes the right bytes are near."
+ten: "The pencil in your hand is ready at once. The pencil case takes a moment. The cupboard takes longer, and the shop takes all afternoon. But the shop has a million pencils and your hand has one. Computers keep things in hand, case, cupboard and shop too, and good ones guess what you will need next."
+try: "Time yourself: pick up a pencil from your desk, then one from another room. How many times longer did it take?"
 ---
-
-[← Back to Table of Contents](./README.md)
-
-# Chapter 9 — Memory Types & Technologies
 
 Ask most ML practitioners what limits their model, and they'll say "I need more VRAM." That intuition is right, but it understates a deeper truth: it's not just the *capacity* that constrains you, it's the **speed** at which data moves in and out of that memory. The H100's 80 GB of HBM3 has roughly **3.35 TB/s** of bandwidth. Its FP16 tensor cores can theoretically consume **1,979 TFLOP/s** of compute. That ratio — ~0.59 FLOP per byte — tells you almost everything about why inference of large models is memory-bound, not compute-bound.
 
 Understanding *why* different memory technologies exist at different speeds, densities, and price points requires going one level deeper: into the physics and circuit-level tradeoffs that make SRAM fast, DRAM dense, HBM exotic, and NAND non-volatile. Every decision you make about model size, quantization precision, KV-cache length, and batch size is ultimately a negotiation with these tradeoffs.
 
 > **The one-sentence version:** Memory is a hierarchy of speed-vs-density tradeoffs, and in modern AI accelerators the real bottleneck is almost always HBM bandwidth — which is why you should care more about bytes-per-second than about bytes-total.
-
----
 
 ## The Memory Hierarchy
 
@@ -41,12 +39,10 @@ No single memory technology is fast enough, big enough, and cheap enough to sati
 | L3 Cache | 8–512 MB | 20–50 ns / 60–150 cycles | 200–500 GB/s | N/A (on-die) | Yes |
 | DRAM (DDR5) | 8 GB–6 TB per server | 80–120 ns load-to-use | 50–70 GB/s per channel | 1× (reference) | Yes |
 | HBM3e / HBM4 (accelerator memory) | 80–432 GB per package | ~100–150 ns | 3,350–20,000 GB/s per package | several × DDR5 | Yes |
-| NVMe SSD | 500 GB–32 TB | 50–200 µs | 3–14 GB/s | ~$0.08–0.15/GB | **No** |
-| HDD | 1–30 TB | 5–20 ms | 0.1–0.3 GB/s | ~$0.02–0.03/GB | **No** |
+| NVMe SSD | 500 GB–32 TB | 50–200 µs | 3–14 GB/s | ~<span class="usd">$</span>0.08–0.15/GB | **No** |
+| HDD | 1–30 TB | 5–20 ms | 0.1–0.3 GB/s | ~<span class="usd">$</span>0.02–0.03/GB | **No** |
 
 > Numbers are representative of 2025–2026 consumer and datacenter hardware; always consult datasheets for exact specs. DRAM prices swung sharply in 2025–26 as AI demand absorbed capacity (HBM wafers crowd out commodity DRAM), so treat cost columns as relative, not absolute.
-
----
 
 ## SRAM — The Fast But Expensive Memory
 
@@ -78,8 +74,6 @@ Two cross-coupled CMOS inverters (4 transistors) store the bit in a **stable sta
 - **No refresh:** Access latency is symmetric (no waiting for row activation).
 
 At the chip level, an H100 GPU has roughly **115 MB of on-chip SRAM**: 33 MB of registers and 33 MB of L1/shared memory spread over 132 SMs, plus a 50 MB L2. By contrast, the 80 GB HBM is off-chip. The on-chip SRAM runs at ~TB/s bandwidth; the HBM runs at ~3.35 TB/s but with 100 ns latency.
-
----
 
 ## DRAM — Dense, Affordable, and Surprisingly Weird
 
@@ -122,8 +116,6 @@ DRAM access is not simple. A **row** must first be opened (**activated**), the d
 | Load-to-use seen by a CPU core | + controller, fabric, queues | **~80–120 ns** |
 
 This ~100 ns random access latency is why DRAM-bound workloads with poor locality are slow: every cache miss pays it. The DRAM cell itself has barely sped up in twenty years; what grew is bandwidth, by fetching wider bursts from more banks in parallel.
-
----
 
 ## The DRAM Family: DDR5, LPDDR5, GDDR6/6X, HBM
 
@@ -234,8 +226,6 @@ HBM4 (JEDEC JESD270-4, April 2025) doubles the interface to 2,048 bits per stack
 | RTX 5090 | GDDR7 | — | 1,792 GB/s | 32 GB |
 | Apple M3 Ultra | LPDDR5 | — | ~819 GB/s | up to 512 GB |
 
----
-
 ## DRAM Technology Comparison Summary
 
 <div class="diagram">
@@ -256,15 +246,13 @@ HBM4 (JEDEC JESD270-4, April 2025) doubles the interface to 2,048 bits per stack
     <ul>
       <li>50–300 GB/s bandwidth</li>
       <li>Large capacity (8 GB–6 TB in servers)</li>
-      <li>Low cost ($3–5/GB for DDR5)</li>
+      <li>Low cost (<span class="usd">$</span>3–5/GB for DDR5)</li>
       <li>Far from compute (motherboard traces → higher latency)</li>
       <li>Used in CPU host memory, unified memory SoCs</li>
     </ul>
   </div>
 </div>
 </div>
-
----
 
 ## NAND Flash & SSDs
 
@@ -283,8 +271,6 @@ Modern **3D NAND** (200–330+ layers in 2025–26 parts) stacks NAND cells vert
 
 For ML: SSDs matter for **dataset streaming** (loading training data faster than it is consumed by the GPU) and **model offloading** (ZeRO-Infinity, DeepSpeed with NVMe offload). NVMe SSDs at 7 GB/s can feed a GPU preprocessing pipeline but cannot substitute for VRAM.
 
----
-
 ## Volatile vs Non-Volatile: The Key Distinction
 
 | Property | SRAM | DRAM | NAND Flash | HDD |
@@ -296,8 +282,6 @@ For ML: SSDs matter for **dataset streaming** (loading training data faster than
 | Endurance | Unlimited | Unlimited | Limited (cycles) | Limited (mechanical) |
 
 **Volatile** memory (SRAM, DRAM) loses all data on power loss — which is why model checkpointing to SSD/disk matters for long training runs.
-
----
 
 ## Python: Computing Model Memory Footprints
 
@@ -378,8 +362,6 @@ $$\text{Time per token} \ge \frac{140 \text{ GB}}{4 \times 3.35 \text{ TB/s}} \a
 
 Measured batch-1 decode for 70B models on 4–8 H100s sits at roughly 40–70 % of that ceiling once communication, KV-cache reads and kernel launch overheads are added, confirming that **decode is bandwidth-bound, not compute-bound**: the GPUs perform only 140 GFLOP per token, about 0.1 % of their peak. Storing the weights in FP8 or INT8 halves the bytes and nearly doubles tokens/s; 4-bit roughly doubles it again. That is a purely bandwidth-driven win.
 
----
-
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
 <p>From HBM3 to HBM4 the per-pin speed barely changes; the bandwidth comes from doubling the wires per stack. What does that imply about where the next 2× must come from, and why are vendors now putting custom logic (and even compute) into the HBM base die?</p>
@@ -418,8 +400,6 @@ Measured batch-1 decode for 70B models on 4–8 H100s sits at roughly 40–70 % 
   </div>
 </div>
 </div>
-
----
 
 ## Key Takeaways
 
@@ -469,9 +449,3 @@ Measured batch-1 decode for 70B models on 4–8 H100s sits at roughly 40–70 % 
 | NVIDIA H100 Tensor Core GPU Architecture | NVIDIA, 2022 | [resources.nvidia.com/en-us-tensor-core/gtc22-…](https://resources.nvidia.com/en-us-tensor-core/gtc22-whitepaper-hopper) | SM register file and L1/shared capacity, 50 MB L2, HBM3 configuration |
 | Efficient Memory Management for Large Language Model Serving with PagedAttention | W. Kwon et al., SOSP 2023 | [arxiv.org/abs/2309.06180](https://arxiv.org/abs/2309.06180) | KV-cache sizes and why they dominate serving memory |
 | Samsung and Micron begin shipping HBM4 | The Register, Feb 2026 | [theregister.com/2026/02/13/samsung_and_micron…](https://www.theregister.com/2026/02/13/samsung_and_micron_start_shipping/) | HBM4 production timing |
-
----
-
-**Next:** [Chapter 10 — Memory Management](./10_memory_management.md) — We explore how the processor manages this hierarchy — virtual memory, TLBs, cache coherence, and NUMA — and why it matters for tensor layout, multi-GPU locality, and training performance.
-
-[← Back to Table of Contents](./README.md)
