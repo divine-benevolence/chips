@@ -56,7 +56,7 @@ A DSP starts from the opposite assumption: **the algorithm is known, the data ar
 
 The innermost operation of nearly every signal processing algorithm is the **multiply-accumulate**:
 
-$$y[n] = y[n-1] + x[k] \cdot h[n-k]$$
+$$\text{acc} \leftarrow \text{acc} + x[k] \cdot h[n-k]$$
 
 This appears in FIR filters, IIR filters, DFT/FFT butterfly stages, correlation, convolution, Viterbi decode, matrix multiply — everywhere. On a CPU without a dedicated MAC unit, this requires two instructions (MUL + ADD) and uses a general ALU that is designed for address computation and control flow, not sustained arithmetic throughput.
 
@@ -83,7 +83,7 @@ A DSP has a **dedicated MAC unit** that performs the full `acc += a * b` in a **
            └───────────────┘
 ```
 
-Key design detail: the accumulator is **wider than the operand word**. A 16-bit × 16-bit multiply produces a 32-bit result; accumulating N such products can overflow a 32-bit register after ~2¹⁶ = 65,536 additions. DSPs use a **40-bit** (or 64-bit) extended accumulator so that thousands of MACs can execute before the programmer needs to re-normalize. This is the hardware equivalent of FP32's larger dynamic range when used as an accumulator for INT8 multiplications — the same idea in [Chapter 16's TPU discussion](./16_tpus_and_systolic_arrays.md) where INT8 inputs produce FP32/INT32 accumulators.
+Key design detail: the accumulator is **wider than the operand word**. A 16-bit × 16-bit multiply produces a 32-bit result; a worst-case product is already 2³⁰, so a signed 32-bit register can overflow on the second one. DSPs use a **40-bit** (or 64-bit) extended accumulator, whose eight guard bits let at least 2⁸ = 256 worst-case MACs (and far more typical ones) execute before the programmer needs to re-normalize. This is the hardware equivalent of FP32's larger dynamic range when used as an accumulator for INT8 multiplications — the same idea in [Chapter 16's TPU discussion](./16_tpus_and_systolic_arrays.md) where INT8 inputs produce FP32/INT32 accumulators.
 
 ### 2. VLIW: Very Long Instruction Word
 
@@ -309,7 +309,7 @@ The Qualcomm **Hexagon** processor is the most prominent DSP in consumer electro
 </div>
 </div>
 
-The **Hexagon Vector eXtensions (HVX)** are 128-byte (1024-bit) SIMD registers — extremely wide for DSP standards. A single HVX instruction can perform **128 × 8-bit MACs** in one cycle (since each byte element contributes one MAC). At 1 GHz: **128 GOPS INT8** from the HVX unit alone.
+The **Hexagon Vector eXtensions (HVX)** are 128-byte (1024-bit) SIMD registers — extremely wide for DSP standards. A single HVX instruction can perform **128 × 8-bit MACs** in one cycle (since each byte element contributes one MAC). At 1 GHz: **128 GMAC/s INT8** (256 GOPS, counting the multiply and the add) from the HVX unit alone.
 
 This explains why many "NPU" benchmarks for Snapdragon include both the dedicated HTP NPU and the Hexagon HVX as shared contributors to AI throughput.
 
@@ -400,7 +400,7 @@ Every 4G/5G modem contains one or more DSP cores running channel coding (Turbo/L
 
 ### Radar Signal Processing (FMCW Radar)
 
-Automotive radar (77 GHz FMCW) produces **range-Doppler cubes**: a 3-D tensor of shape `(chirps, receivers, range_bins)` that must be processed by 3-D FFT, CFAR detection, and clustering — all in real time at 10–20 frames per second. The TI AWR1843 radar SoC contains two C674x DSP cores specifically for this pipeline.
+Automotive radar (77 GHz FMCW) produces **range-Doppler cubes**: a 3-D tensor of shape `(chirps, receivers, range_bins)` that must be processed by 3-D FFT, CFAR detection, and clustering — all in real time at 10–20 frames per second. The TI AWR1843 radar SoC pairs a C674x DSP core with a radar FFT accelerator (and a Cortex-R4F for control) specifically for this pipeline.
 
 The 3-D FFT maps naturally to the DSP's efficient FFT support (bit-reversed addressing, butterfly SIMD) and the fixed-point representation (Q15/Q31 for the I/Q radar samples). **Modern radar AI** (CFAR replaced by a CNN for detection, or velocity estimation with a small network) runs on the same DSP via INT8 quantized inference — the DSP naturally handles both.
 
@@ -518,7 +518,7 @@ print(f"Max relative error: {rel_error:.4%}")
 
 **3. Fixed-point quantization is not lossy mystery — it is 50-year-old engineering.** The error model for INT8 quantization is well understood: quantization noise has power $\sigma^2_q \approx \Delta^2 / 12$ where $\Delta = 2 \cdot x_{\max} / 255$ is the step size. This is exactly the quantization noise model from DSP textbooks. Understanding it helps you reason about *when* quantization error is acceptable (high-activation-variance layers, post-softmax) vs harmful (first/last layers, attention temperature).
 
-**4. The accumulator width matters.** When you quantize a model to INT8 and run it on a DSP or NPU, the accumulator is INT32 (32 bits). This means you can accumulate up to $2^{31} / 127^2 pprox 133{,}000$ worst-case INT8 products before the accumulator overflows — far more than any practical layer depth. INT32 accumulators provide the safety margin that makes INT8 quantized inference reliable. Awareness of this lets you reason about whether intermediate rescaling (requantization) is necessary inside a layer.
+**4. The accumulator width matters.** When you quantize a model to INT8 and run it on a DSP or NPU, the accumulator is INT32 (32 bits). This means you can accumulate up to $2^{31} / 127^2 \approx 133{,}000$ worst-case INT8 products before the accumulator overflows — far more than any practical layer depth. INT32 accumulators provide the safety margin that makes INT8 quantized inference reliable. Awareness of this lets you reason about whether intermediate rescaling (requantization) is necessary inside a layer.
 
 **5. DSPs and NPUs will share your SoC.** On Snapdragon, Dimensity, and Renesas RZ/V devices, the DSP and NPU are on the same die and share the same LPDDR bus. A heavily-loaded DSP (audio processing) stealing bandwidth from LPDDR can reduce NPU effective throughput by 10–20%. Profile total SoC memory bandwidth, not just NPU TOPS, when benchmarking end-to-end inference pipelines.
 

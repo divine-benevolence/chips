@@ -182,9 +182,9 @@ $$\text{Speedup}_{\text{e2e}} = \frac{1}{(1 - f) + \dfrac{f}{s}}$$
 
 | Matmul fraction $f$ | $s = 2.0$ (ideal 2:4) | $s = 1.7$ (realistic) |
 |:-------------------:|:---------------------:|:---------------------:|
-| 0.5 | 1.33× | 1.30× |
-| 0.7 | 1.54× | 1.46× |
-| 0.9 | 1.82× | 1.69× |
+| 0.5 | 1.33× | 1.26× |
+| 0.7 | 1.54× | 1.40× |
+| 0.9 | 1.82× | 1.59× |
 
 The lesson is stark: even a *perfect* 2× on the matmul gives only 1.33× end-to-end when matmuls are half the runtime. The untouched memory-bound ops — softmax, LayerNorm, KV-cache reads — set a ceiling that no sparse tensor core can break. This is the same Amdahl wall that limits every "speed up one kernel" optimization.
 

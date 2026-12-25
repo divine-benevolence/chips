@@ -279,7 +279,7 @@ To make this concrete, here is an approximate cost breakdown for a leading-edge 
 | Leading-edge fab (greenfield) | <span class="usd">$</span>20–40B | Does not include land, utilities, ecosystem buildout |
 | Wafer cost (TSMC N3) | ~<span class="usd">$</span>20,000/wafer | N2 reported ~$30,000; N5 ~$16,000; N7 ~<span class="usd">$</span>10,000 |
 | NRE (design + verification) | <span class="usd">$</span>100M–<span class="usd">$</span>1B+ | Complex GPU or SoC; includes EDA licenses, IP, masks, engineering |
-| Manufacturing cost (H100 SXM5) | ~<span class="usd">$</span>3,000–3,500 per unit (analyst estimates) | ~63 candidate dies/wafer, perhaps 30–45 good: a few hundred dollars of logic wafer per GPU. HBM, CoWoS, test and board are the bigger items |
+| Manufacturing cost (H100 SXM5) | ~<span class="usd">$</span>3,000–3,500 per unit (analyst estimates) | ~63 candidate dies/wafer, perhaps 40–55 sellable: a few hundred dollars of logic wafer per GPU. HBM, CoWoS, test and board are the bigger items |
 | Finished H100 SXM5 (MSRP) | ~<span class="usd">$</span>30,000–<span class="usd">$</span>40,000 (2023–2024) | Includes NVIDIA design margin, memory (HBM3), CoWoS, board, NRE amortization |
 
 The gap between manufacturing cost (~<span class="usd">$</span>3K) and selling price (~<span class="usd">$</span>30–40K) reflects NVIDIA's design value, brand, software ecosystem (CUDA), NRE amortization, and supply scarcity. It also reflects the extraordinary difficulty of getting a chip working, fully verified, and in software-complete volume production — which is ultimately what [Chapter 31](./31_chip_design_flow.md) and [Chapter 32](./32_chip_verification_and_validation.md) are about.
@@ -335,7 +335,7 @@ For the future evolution of this ecosystem — chiplets, 3D integration, and co-
 
 <details class="check">
 <summary>Roughly how much of an H100's selling price is logic-die wafer cost?</summary>
-<p>A ~<span class="usd">$</span>20K wafer gives ~63 candidates and perhaps 30–45 good dies, so a few hundred dollars per GPU: about 1–2% of a <span class="usd">$</span>30K+ price. HBM, packaging, design, software and margin are the rest.</p>
+<p>A ~<span class="usd">$</span>20K wafer gives ~63 candidates and perhaps 40–55 sellable dies, so a few hundred dollars per GPU: about 1–2% of a <span class="usd">$</span>30K+ price. HBM, packaging, design, software and margin are the rest.</p>
 </details>
 
 <details class="check">

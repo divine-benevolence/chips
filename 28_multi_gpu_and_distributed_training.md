@@ -52,7 +52,7 @@ Consider one scalar weight under mixed-precision training with Adam ([Ch 23](./2
 
 That's the famous **~16 bytes/param** for mixed-precision Adam — and it's a *floor*. Add temporary buffers, gradient accumulation copies, or fp32 gradients and it creeps to **18–20 bytes/param**. (Plain SGD with momentum is lighter, ~12 bytes/param; full fp32 Adam is heavier; but the bf16+Adam recipe above is the modern default.) On top of all this come **activations** — the intermediate tensors saved during the forward pass for the backward pass — which scale with batch size and sequence length, not parameter count, and can rival or exceed the state memory.
 
-> **The one-line proof you must shard:** a 70B model needs $70 \times 10^9 \times 16 \approx 1.12$ **TB** just for optimizer states — versus **80 GB** on an H100. You are off by **14×** before a single activation. There is no dtype trick that closes a 14× gap on one GPU; you *must* spread the state across many GPUs.
+> **The one-line proof you must shard:** a 70B model needs $70 \times 10^9 \times 16 \approx 1.12$ **TB** just for training state (weights, gradients, master copy and Adam moments) — versus **80 GB** on an H100. You are off by **14×** before a single activation. There is no dtype trick that closes a 14× gap on one GPU; you *must* spread the state across many GPUs.
 
 ### The Table That Settles It
 
@@ -75,7 +75,7 @@ That's the famous **~16 bytes/param** for mixed-precision Adam — and it's a *f
 
 Even the 7B model — which *infers* comfortably on one GPU — needs at least two GPUs to train with full Adam state and a real batch. The 70B and 405B models are not even close. This single table is why the rest of the chapter exists.
 
-There's a second reason beyond memory: **time**. Even if a model fit, a large pretraining run is $10^{23}$–$10^{25}$ FLOPs; at one H100's ~$10^{15}$ FLOP/s that's centuries. You need thousands of GPUs working in parallel, which is the Gustafson-style weak scaling of [Ch 8](./08_parallel_processing.md). Memory forces *some* sharding; throughput forces *lots* of it.
+There's a second reason beyond memory: **time**. Even if a model fit, a large pretraining run is $10^{23}$–$10^{25}$ FLOPs; at one H100's ~$10^{15}$ FLOP/s that's anywhere from years to centuries. You need thousands of GPUs working in parallel, which is the Gustafson-style weak scaling of [Ch 8](./08_parallel_processing.md). Memory forces *some* sharding; throughput forces *lots* of it.
 
 ```python
 def training_memory_gb(params: int, bytes_per_param: float = 16,
@@ -369,7 +369,7 @@ so the time is approximately
 
 $$T_{\text{all-reduce}} \approx \frac{2(N-1)}{N} \cdot \frac{\text{size}}{\text{BW}} \approx \frac{2 \cdot \text{size}}{\text{BW}}.$$
 
-The beautiful property: the per-GPU traffic is **independent of $N$** for large $N$ — ring all-reduce is bandwidth-optimal. (A **tree** all-reduce instead has *latency* $O(\log N)$, better for very small tensors where latency, not bandwidth, dominates; NCCL switches between them.) This is the same formula derived and benchmarked in [Ch 12](./12_buses_and_interconnects.md), where it showed the same 7B all-reduce running ~300× faster on NVLink than on PCIe.
+The beautiful property: the per-GPU traffic is **independent of $N$** for large $N$ — ring all-reduce is bandwidth-optimal. (A **tree** all-reduce instead has *latency* $O(\log N)$, better for very small tensors where latency, not bandwidth, dominates; NCCL switches between them.) This is the same formula derived and benchmarked in [Ch 12](./12_buses_and_interconnects.md), where it showed the same 7B all-reduce running ~28× faster on NVLink than on PCIe.
 
 > **Why the interconnect gates scaling.** The all-reduce time is $2\cdot\text{size}/\text{BW}$ — and `BW` is the GPU-to-GPU link bandwidth, *not* the HBM bandwidth. A 7B model's 14 GB bf16 gradient all-reduce is ~0.06 s over NVLink's ~450 GB/s effective, but ~1.75 s over PCIe Gen3's ~16 GB/s (and still ~0.45 s over PCIe Gen5). Multiply by thousands of steps and the link, not the GPU, sets your training throughput. The entire point of **NVSwitch** (intra-node) and **InfiniBand** (inter-node) is to make `BW` large enough that comms hides behind compute.
 

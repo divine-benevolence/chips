@@ -46,7 +46,7 @@ A data-center accelerator operates at 700–1,400 W with liquid cooling and hund
 
 These constraints cascade into a specific set of hardware design choices:
 
-1. **Power budget in mW → tiny MAC arrays (INT8, not FP16).** A FP16 multiplier uses roughly 4× the silicon area and ~3× the energy of an INT8 multiplier for the same bit-width result. At 1 W total SoC power, spending 500 mW on the NPU means ~500 GOPS INT8 is realistic; the same budget in FP16 would be ~125 GFLOP/s. Edge NPUs are quantization-first by design.
+1. **Power budget in mW → tiny MAC arrays (INT8, not FP16).** A FP16 multiplier uses roughly 4× the silicon area and ~3× the energy of an INT8 multiplier for the same bit-width result. At 1 W total SoC power, spending 500 mW on the NPU buys ~5 TOPS INT8 at ~10 TOPS/W; at ~3× the energy per operation, the same budget in FP16 would be ~1.7 TFLOP/s. Edge NPUs are quantization-first by design.
 
 2. **No DRAM bandwidth → maximize on-chip SRAM.** LPDDR5 at 80 GB/s sounds fast, but an NPU doing 10 TOPS INT8 has an arithmetic intensity threshold of 10 TOPS ÷ 80 GB/s ≈ **125 INT8-ops/byte**. A MobileNetV3 layer has arithmetic intensity ~30–60; it is firmly memory-bound unless weights are cached on-chip. NPUs therefore spend a large fraction of their area on **SRAM buffers** (often 1–8 MB) to hold weights across many inference calls.
 
@@ -441,7 +441,7 @@ For INT4 (0.5 B/weight): AI = 2 / 0.5 = **4 FLOP/byte**: extremely memory-bound.
 
 **4. Match model size to NPU memory.** An 8 MB on-chip SRAM (e.g., Google Edge TPU) limits you to ~8 M INT8 parameters if you want zero DRAM access. A Snapdragon with 1 MB NPU SRAM for weights requires LPDDR streaming, making it bandwidth-bound. Understand the on-chip vs off-chip boundary for your target.
 
-**5. TOPS/W, not TOPS, drives the design tradeoff.** If your edge device has a 500 mW total SoC budget, a 10 TOPS @ 10 TOPS/W NPU and a 20 TOPS @ 5 TOPS/W NPU are not equivalent — the latter drains the battery faster for the same throughput. For always-on workloads (keyword spotting, wakeword detection), even 0.1 TOPS @ 500 TOPS/W (MCU territory) beats everything else.
+**5. TOPS/W, not TOPS, drives the design tradeoff.** If your edge device has a 500 mW total SoC budget, a 10 TOPS @ 10 TOPS/W NPU and a 20 TOPS @ 5 TOPS/W NPU are not equivalent — the latter drains the battery faster for the same throughput. For always-on workloads (keyword spotting, wakeword detection), even 0.1 TOPS drawn from a few milliwatts (MCU territory) beats everything else.
 
 ## Key Takeaways
 

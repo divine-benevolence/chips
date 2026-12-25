@@ -8,7 +8,7 @@ try: "Find an advert that says “up to”. Write down what would have to be tru
 
 Every GPU generation announcement comes with a table of numbers: TFLOP/s, GB/s, GB, TDP, process node. Most practitioners read these tables superficially — "it's 2× faster" — and miss the more interesting story underneath: **which levers actually moved, and what that tells you about the next generation and about your workload.** A 3× TFLOP/s increase might come from more dies (doesn't help memory-bound code), from lower precision support (only helps if your loss curve tolerates it), or from doubled HBM bandwidth (helps nearly everything). These are not equivalent.
 
-This chapter gives you the tools to read hardware history like an analyst rather than a consumer. We will walk through the complete generational tables for NVIDIA datacenter GPUs, Google TPUs, AMD Instinct, Apple Silicon, and HBM memory generations — then derive the underlying improvement rates, decompose one real generational step, and write code that visualizes the trends. The repeated finding: **compute throughput has outpaced memory bandwidth by roughly 3–4× over the past decade**, which is the hardware-level reason the memory wall ([Chapter 11](./11_memory_wall_and_bandwidth.md)) keeps getting worse.
+This chapter gives you the tools to read hardware history like an analyst rather than a consumer. We will walk through the complete generational tables for NVIDIA datacenter GPUs, Google TPUs, AMD Instinct, Apple Silicon, and HBM memory generations — then derive the underlying improvement rates, decompose one real generational step, and write code that visualizes the trends. The repeated finding: **compute throughput has outgrown memory bandwidth by roughly 10× in eight years at the same precision**, which is the hardware-level reason the memory wall ([Chapter 11](./11_memory_wall_and_bandwidth.md)) keeps getting worse.
 
 > **The one-sentence version:** Each hardware generation combines multiple improvement levers — process shrink, architectural changes, new precision support, more memory, and faster interconnects — and you can only benefit from levers that align with your workload's actual bottleneck.
 
@@ -82,7 +82,7 @@ All tensor figures are **dense** (no 2:4 sparsity bonus, which doubles the headl
 
 Key observations from this table:
 
-- **FP16 Tensor Core TFLOP/s** grew from 21 (P100 non-TC) → 125 → 312 → 989 → 2,250 over 8 years: roughly **106× in 8 years, or doubling every ~14 months**. Counting the new low-precision formats (FP8, then FP4) the headline grew far faster: B300's FP4 rate is ~700× P100's FP16. But FP32 non-tensor grew only ~8.5× over the same period.
+- **FP16 Tensor Core TFLOP/s** grew from 21 (P100 non-TC) → 125 → 312 → 989 → 2,250 over 8 years: roughly **106× in 8 years, or doubling every ~14 months**. Counting the new low-precision formats (FP8, then FP4) the headline grew far faster: B300's FP4 rate is ~700× P100's FP16. But FP32 non-tensor grew only ~7.5× over the same period.
 - **Memory bandwidth**: 0.72 → 8.0 TB/s ≈ 11× in 8 years — **roughly doubling every 2.3 years**. Far slower than compute. HBM4 on Rubin is the first jump large enough (~2.5×) to narrow the gap for a generation.
 - **The bandwidth gap** (compute growth ÷ bandwidth growth): 106 / 11 ≈ **10× widening of the compute-to-bandwidth ratio at the same precision**, and ~40× if you let the precision fall from FP16 to FP4. This is the memory wall in numbers.
 - **H100 → H200**: same die, more and faster HBM (HBM3e vs HBM3). This is a pure **memory lever** generation — TFLOP/s unchanged, bandwidth +43%, capacity +76%.
@@ -205,7 +205,7 @@ Key observations:
 - **Unified Memory Architecture (UMA)**: CPU, GPU, and Neural Engine share one LPDDR5/LPDDR5X pool with a single physical address space. No `cudaMemcpy` needed; tensors reside at one location. This eliminates PCIe bandwidth as a bottleneck, giving the GPU ~68–800 GB/s depending on model (far above PCIe-attached discrete GPUs' effective ~64 GB/s on PCIe 4.0 ×16).
 - **UltraFusion** (M1 Ultra/M2 Ultra/M3 Ultra): two Max-class dies bonded with a die-to-die interconnect at 2.5 TB/s, appearing as a single chip to software. Bandwidth scales linearly (2× dies = 2× bandwidth). This is Apple's answer to chiplets.
 - **Neural Engine (ANE)**: dedicated matmul hardware for INT8/INT16; throughput has grown from 11 TOPS (M1) to 38 TOPS (M4). With M5, Apple also put matrix "neural accelerators" inside every GPU core, a sign that the GPU, not the ANE, is where large-model inference on a Mac now runs. The ANE runs CoreML workloads; for PyTorch, the GPU backend (MPS) is used instead, which delivers better flexibility.
-- **ML inference sweet spot**: M2 Ultra (192 GB) and M3 Ultra (up to 512 GB) can hold Llama-3 70B at FP16 in memory and serve tokens entirely from unified memory bandwidth (~800 GB/s), achieving throughputs competitive with H100 for batch-1 inference — and doing so at ~215W vs H100's 700W.
+- **ML inference sweet spot**: M2 Ultra (192 GB) and M3 Ultra (up to 512 GB) can hold Llama-3 70B at FP16 in memory and serve tokens entirely from unified memory bandwidth (~800 GB/s). That is about a quarter of an H100's bandwidth, and so about a quarter of its batch-1 speed on models that fit both, but at ~215W vs 700W, and for models that do not fit in 80 GB at all.
 
 ## HBM Generation History
 
@@ -223,7 +223,7 @@ HBM (High Bandwidth Memory) is the stacked DRAM technology that enables AI GPU m
 
 Key observations:
 - Per-stack bandwidth: 128 (HBM1) → ~1,200 GB/s (HBM3e) ≈ **9.4× in 9 years**
-- HBM3 doubled bandwidth partly through channel count doubling (8→16), not just speed
+- HBM3 raised bandwidth through pin speed (3.6 → 6.4 Gb/s). Its 16 channels are half as wide as HBM2e's 8, so the bus stays at 1,024 bits; the extra channels allow more independent accesses at once
 - **HBM4** (volume 2026) doubles the bus width per stack to 2,048 bits and the channel count to 32 — the most dramatic structural change since HBM1. At shipping data rates it delivers ~2–2.8 TB/s per stack, and its base die can now be made on a logic process, so GPU vendors can put custom logic under the DRAM
 - TSMC's **CoWoS** (Chip-on-Wafer-on-Substrate) interposer packaging is required to place HBM dies adjacent to GPU dies; CoWoS capacity has been a real supply constraint for H100/B200 production ([Appendix E](./appendix_e_packaging.md))
 

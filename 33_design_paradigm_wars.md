@@ -257,7 +257,7 @@ NVIDIA's data-center revenue grew from about <span class="usd">$</span>3B in fis
   <div class="timeline-item">
     <div class="timeline-year">2017</div>
     <div class="timeline-title">Volta V100 — First Tensor Cores</div>
-    <div class="timeline-desc">Mixed-precision matrix units; 120 TFLOP/s FP16; data-center pivot confirmed</div>
+    <div class="timeline-desc">Mixed-precision matrix units; 125 TFLOP/s FP16; data-center pivot confirmed</div>
   </div>
   <div class="timeline-item">
     <div class="timeline-year">2020</div>
@@ -452,7 +452,7 @@ The competitive dynamics described in this chapter directly determine the hardwa
 
 **3. ARM / Apple Silicon for power-constrained serving.** If you are running inference on-device (phones, laptops, embedded) or in environments with strict watt-per-inference constraints, ARM (especially Apple's custom cores) win on perf-per-watt. M-series inference for quantized models at Q4 precision can exceed H100 in tokens/second per watt because the memory bandwidth is available cheaply in unified memory.
 
-**4. Software lock-in risk.** CUDA lock-in is real. Triton ([Chapter 15](./15_gpus.md)) partially mitigates it — Triton kernels compile to CUDA, ROCm (HIP), and Metal backends. PyTorch's `torch.compile` and the OpenAI Triton ecosystem are the best hedges against single-vendor dependence in practice.
+**4. Software lock-in risk.** CUDA lock-in is real. Triton ([Chapter 15](./15_gpus.md)) partially mitigates it — Triton kernels compile for NVIDIA, AMD (ROCm) and Intel GPUs. PyTorch's `torch.compile` and the OpenAI Triton ecosystem are the best hedges against single-vendor dependence in practice.
 
 **5. Cloud vendor custom silicon.** Google TPU, AWS Trainium, and Microsoft Maia reduce your hyperscaler pricing dependence on NVIDIA by giving the cloud provider a proprietary alternative. This supply competition benefits you as a customer even if you never run on those platforms.
 

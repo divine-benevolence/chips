@@ -391,7 +391,7 @@ The IOMMU is what makes **zero-copy tensor passing** work safely: when Core ML h
 
 Let's put the SoC concepts together with a concrete example. You run `llama.cpp` with a Q4_K_M quantized Llama-3 70B model on an M2 Ultra (192 GB unified memory, 800 GB/s LPDDR5).
 
-**Step 1 — Load:** The model file (≈40 GB) is `mmap`'d — mapped into virtual address space without a copy. When a page is first accessed, it's loaded from storage. CPU, GPU, ANE all address the same physical RAM.
+**Step 1 — Load:** The model file (≈42 GB) is `mmap`'d — mapped into virtual address space without a copy. When a page is first accessed, it's loaded from storage. CPU, GPU, ANE all address the same physical RAM.
 
 **Step 2 — Prefill:** The prompt tokens (e.g., 512 tokens) are processed. Each layer requires one forward pass through attention + MLP. Prefill is **compute-bound** (many tokens, large batch dimension). `llama.cpp` runs this primarily on the GPU (Metal shaders), which has higher FLOPS than the ANE for variable-shape attention.
 
@@ -401,7 +401,7 @@ Let's put the SoC concepts together with a concrete example. You run `llama.cpp`
 
 At 800 GB/s, reading ~42 GB of weights takes **~53 ms** → a ceiling of **~19 tokens/second**. In practice, llama.cpp achieves roughly 10–14 tokens/second on this setup (KV-cache reads, dequantization, scalar ops and synchronization take the rest).
 
-**Why this matters:** On a discrete RTX 4090 (24 GB VRAM), the 70B INT4 model (40 GB) does **not fit** — you get an OOM error or must shard to CPU RAM and suffer PCIe bottleneck (~20 GB/s). The M2 Ultra runs it natively at 8–12 tok/s with no drama. The unified memory architecture is the enabler.
+**Why this matters:** On a discrete RTX 4090 (24 GB VRAM), the 70B INT4 model (42 GB) does **not fit** — you get an OOM error or must shard to CPU RAM and suffer PCIe bottleneck (~20 GB/s). The M2 Ultra runs it natively at 10–14 tok/s with no drama. The unified memory architecture is the enabler.
 
 ## Why This Matters for Model Optimization
 
@@ -440,9 +440,9 @@ At 800 GB/s, reading ~42 GB of weights takes **~53 ms** → a ceiling of **~19 t
 - An **SoC** integrates CPU, GPU, NPU, DSP, ISP, memory controller, video codec, and I/O into one die or package, connected by an on-chip **NoC fabric** — eliminating the PCIe/board-level bottlenecks of discrete systems.
 - The defining feature for ML is **unified/shared memory**: all processors address the same physical DRAM through IOMMUs, enabling zero-copy tensor passing between ISP → NPU → GPU → CPU.
 - **Unified memory removes the VRAM limit**: a 70B INT4 model that cannot fit in a 24–32 GB consumer GPU runs on a Mac or workstation with 128 GB or more of unified memory, at bandwidth-limited speeds (~10–20 tok/s depending on the chip).
-- **Apple M-series memory bandwidth** — not TOPS — is the binding constraint for LLM decode; INT4 quantization is ~4× more effective than compute optimization for improving tokens/second on these chips.
+- **Apple M-series memory bandwidth** — not TOPS — is the binding constraint for LLM decode; INT4 quantization cuts the bytes per token ~4×, which improves tokens/second far more than extra compute does on these chips.
 - **Chiplets** solve monolithic die limits (reticle ~858 mm², yield degradation): decompose the SoC into smaller dies on different process nodes, assembled on an interposer. **UCIe** is the open standard for chiplet-to-chiplet interconnects.
-- The **datacenter superchip trend** (Grace Hopper, GB200, MI300A) brings SoC-style unified memory to server hardware — CPU and GPU share the same HBM pool with cache-coherent links, removing the copy bottleneck for large-model inference.
+- The **datacenter superchip trend** (Grace Hopper, GB200, MI300A) brings SoC-style unified memory to server hardware — CPU and GPU share one cache-coherent address space (a single HBM pool on MI300A, HBM plus LPDDR5X over NVLink-C2C on the Grace parts), removing the copy bottleneck for large-model inference.
 - Mobile SoC ML runtimes (**Core ML**, **QNN**) automatically partition neural networks across NPU/GPU/CPU; profiling which ops fall back to CPU is essential for achieving peak mobile inference performance.
 
 ## Check Yourself

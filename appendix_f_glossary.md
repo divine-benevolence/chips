@@ -190,7 +190,7 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **SoC** | System-on-Chip. An IC that integrates CPU, GPU/NPU, memory controllers, I/O, and other subsystems on one die. Apple M-series and Qualcomm Snapdragon are SoCs (Ch 22). |
 | **SoIC** | System on Integrated Chips. TSMC's 3D stacking with hybrid bonding; used to stack AMD MI300's compute dies on its I/O dies (Appendix E). |
 | **Shared memory (GPU)** | A software-managed slice of each SM's on-chip SRAM that a kernel loads and reuses explicitly; the key to fast tiled kernels such as FlashAttention (Ch 15, Appendix I). |
-| **SRAM** | Static Random-Access Memory. Fast, low-latency memory (6T cell) used for caches and register files on-chip. ~100× faster than DRAM but ~30× more expensive per bit and ~30× less dense (Ch 9). |
+| **SRAM** | Static Random-Access Memory. Fast, low-latency memory (6T cell) used for caches and register files on-chip. ~100× faster than DRAM but far more expensive per bit and ~10–20× less dense (Ch 9). |
 | **SVA** | SystemVerilog Assertions. A formal specification language embedded in SystemVerilog for expressing design properties that verification tools check exhaustively or in simulation (Ch 32). |
 | **Systolic array** | A 2D array of processing elements (PEs) where data flows rhythmically between neighbors like a heartbeat. Each PE performs a MAC. The Google TPU's MXU is a 128×128 or 256×256 systolic array (Ch 16). |
 | **Subthreshold leakage** | Current that flows between source and drain of a MOSFET even when the gate voltage is below the threshold voltage. Grew with each process node shrink and is a major source of idle power (Ch 1, Appendix D). |

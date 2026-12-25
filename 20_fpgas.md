@@ -127,7 +127,7 @@ Large lookup tables, weight buffers, and FIFO queues can't be built from LUTs ef
 - Xilinx Alveo U280: **2,016 BRAMs × 36 Kb = 72 Mb** of BRAM = **9 MB**
 - Bandwidth: each BRAM has two ports up to 72 bits wide, so all 2,016 together at ~700 MHz deliver on the order of **25 TB/s** of aggregate on-chip bandwidth
 
-This per-BRAM bandwidth is huge compared to DDR (77 GB/s for LPDDR5). ML inference designs pack weight tensors into BRAM to avoid DRAM bandwidth bottlenecks — at the cost of fitting only small models (9 MB is ~9M INT8 params; a ViT-S fits; GPT-2 117M doesn't).
+This aggregate BRAM bandwidth is huge compared to DRAM (77 GB/s for 64-bit LPDDR5X-9600). ML inference designs pack weight tensors into BRAM to avoid DRAM bandwidth bottlenecks — at the cost of fitting only small models (9 MB is ~9M INT8 params; a ViT-Ti at 5.7M fits; a ViT-S at 22M and GPT-2 at 124M don't).
 
 ### UltraRAM (URAM)
 

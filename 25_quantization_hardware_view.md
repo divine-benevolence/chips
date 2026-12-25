@@ -88,7 +88,7 @@ The FP4 column is where vendors now diverge most. Blackwell Ultra spends its are
 
 Two things in that table will save you grief:
 
-1. **A throughput multiplier only exists if the silicon has the datapath.** FP8's 2× is real *on Hopper and newer* — a Ampere A100 has no FP8 units, so FP8 there buys you footprint/bandwidth but *not* compute speed. FP4's 4× is real *on Blackwell* and nonexistent on Hopper. INT4 tensor-core math existed on Turing/Ampere and was **removed on Hopper** (Blackwell did not bring it back), so INT4 on an H100 or B200 has *no native matmul path*: its only benefit there is bandwidth and footprint.
+1. **A throughput multiplier only exists if the silicon has the datapath.** FP8's 2× is real *on Hopper and newer* — an Ampere A100 has no FP8 units, so FP8 there buys you footprint/bandwidth but *not* compute speed. FP4's 4× is real *on Blackwell* and nonexistent on Hopper. INT4 tensor-core math existed on Turing/Ampere and was **removed on Hopper** (Blackwell did not bring it back), so INT4 on an H100 or B200 has *no native matmul path*: its only benefit there is bandwidth and footprint.
 2. **The multiplier only helps if you were compute-bound.** Prefill (long-prompt processing) and training are large dense GEMMs sitting well above the roofline ridge ([Chapter 11](./11_memory_wall_and_bandwidth.md)) — compute-bound — so doubling tensor-core throughput roughly doubles their speed. Decode at batch=1 is memory-bound, so the compute multiplier does *nothing* for it; the bandwidth win (Win 2) is what helps there.
 
 ### Which Win Dominates, and When

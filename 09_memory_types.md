@@ -6,7 +6,7 @@ ten: "The pencil in your hand is ready at once. The pencil case takes a moment. 
 try: "Time yourself: pick up a pencil from your desk, then one from another room. How many times longer did it take?"
 ---
 
-Ask most ML practitioners what limits their model, and they'll say "I need more VRAM." That intuition is right, but it understates a deeper truth: it's not just the *capacity* that constrains you, it's the **speed** at which data moves in and out of that memory. The H100's 80 GB of HBM3 has roughly **3.35 TB/s** of bandwidth. Its FP16 tensor cores can theoretically consume **1,979 TFLOP/s** of compute. That ratio — ~0.59 FLOP per byte — tells you almost everything about why inference of large models is memory-bound, not compute-bound.
+Ask most ML practitioners what limits their model, and they'll say "I need more VRAM." That intuition is right, but it understates a deeper truth: it's not just the *capacity* that constrains you, it's the **speed** at which data moves in and out of that memory. The H100's 80 GB of HBM3 has roughly **3.35 TB/s** of bandwidth. Its BF16 tensor cores can theoretically perform **989 TFLOP/s**. That ratio — ~295 operations for every byte fetched — tells you almost everything about why inference of large models is memory-bound, not compute-bound.
 
 Understanding *why* different memory technologies exist at different speeds, densities, and price points requires going one level deeper: into the physics and circuit-level tradeoffs that make SRAM fast, DRAM dense, HBM exotic, and NAND non-volatile. Every decision you make about model size, quantization precision, KV-cache length, and batch size is ultimately a negotiation with these tradeoffs.
 
@@ -96,7 +96,7 @@ The **capacitor** stores the bit as charge (charged ≈ 1, discharged ≈ 0). Th
 
 ### Why DRAM Needs Refreshing
 
-The capacitor **leaks** charge over time (junction leakage through the transistor, dielectric leakage through the capacitor). Within **~64 ms** (the DRAM spec), the charge decays enough to lose the bit. Every DRAM bank must be **refreshed** — read and rewritten — at least every 64 ms (the `tREFI` interval, typically 7.8 µs per row). This means:
+The capacitor **leaks** charge over time (junction leakage through the transistor, dielectric leakage through the capacitor). Within **~64 ms** (the DRAM spec), the charge decays enough to lose the bit. Every DRAM bank must be **refreshed** — read and rewritten — at least every 64 ms (the controller issues a refresh command every `tREFI`, typically 7.8 µs, so that all rows are covered in time). This means:
 
 - A few percent of DRAM bandwidth goes to refresh, more for the largest (32 Gb) DDR5 dies; DDR5's same-bank refresh lets other banks keep working meanwhile
 - All accesses to a row being refreshed must wait (the **refresh stall**)
@@ -235,7 +235,7 @@ HBM4 (JEDEC JESD270-4, April 2025) doubles the interface to 2,048 bits per stack
     <div class="compare-title">High Bandwidth (HBM3e / GDDR6X)</div>
     <ul>
       <li>1,000–22,000 GB/s per package</li>
-      <li>Small capacity (16–192 GB)</li>
+      <li>Small capacity (16–432 GB)</li>
       <li>Highest cost per GB, and supply-constrained</li>
       <li>Close to compute die (short traces → low latency)</li>
       <li>Used in datacenter GPUs, AI accelerators</li>
@@ -278,7 +278,7 @@ For ML: SSDs matter for **dataset streaming** (loading training data faster than
 | Retains data on power-off | No | No | **Yes** | **Yes** |
 | Random read latency | ~1 ns | ~70 ns | ~100 µs | ~10 ms |
 | Sequential bandwidth | ~TB/s | ~50–5300 GB/s | ~7 GB/s | ~0.2 GB/s |
-| Bit density (relative) | 1× | ~6× | ~30× | ~100× |
+| Bit density (relative) | 1× | ~10–20× | ~30× | ~100× |
 | Endurance | Unlimited | Unlimited | Limited (cycles) | Limited (mechanical) |
 
 **Volatile** memory (SRAM, DRAM) loses all data on power loss — which is why model checkpointing to SSD/disk matters for long training runs.
@@ -360,7 +360,7 @@ For LLaMA-2 70B at batch size 1, *every* weight is read once per generated token
 
 $$\text{Time per token} \ge \frac{140 \text{ GB}}{4 \times 3.35 \text{ TB/s}} \approx 10.4 \text{ ms} \;\Rightarrow\; \le 96 \text{ tokens/s}$$
 
-Measured batch-1 decode for 70B models on 4–8 H100s sits at roughly 40–70 % of that ceiling once communication, KV-cache reads and kernel launch overheads are added, confirming that **decode is bandwidth-bound, not compute-bound**: the GPUs perform only 140 GFLOP per token, about 0.1 % of their peak. Storing the weights in FP8 or INT8 halves the bytes and nearly doubles tokens/s; 4-bit roughly doubles it again. That is a purely bandwidth-driven win.
+Measured batch-1 decode for 70B models on 4–8 H100s sits at roughly 40–70 % of that ceiling once communication, KV-cache reads and kernel launch overheads are added, confirming that **decode is bandwidth-bound, not compute-bound**: the GPUs perform only 140 GFLOP per token, about 0.2 % of their peak at those rates. Storing the weights in FP8 or INT8 halves the bytes and nearly doubles tokens/s; 4-bit roughly doubles it again. That is a purely bandwidth-driven win.
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>

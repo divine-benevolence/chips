@@ -128,7 +128,7 @@ The original "let's go half-width" format, IEEE-754 standard, the workhorse of p
 
 - **Max normal:** $\mathbf{65504}$  **Min normal:** $\approx 6.1 \times 10^{-5}$  **Min subnormal:** $\approx 5.96 \times 10^{-8}$
 - **Relative precision:** $2^{-11} \approx 4.9 \times 10^{-4}$ (~3 decimal digits)
-- **ML use:** inference and (with care) training. **The range problem:** FP16's max value is only **65504**. Activations and especially gradients in a large network routinely exceed that and overflow to `+inf`, which then poisons the whole tensor. The historical fix is **loss scaling** — multiply the loss by a big constant (e.g. 1024) before backprop to push tiny gradients up into FP16's normal range, then divide it back out. It works but it is fiddly, requires dynamic overflow detection, and is exactly the pain that BF16 was designed to eliminate. FP16 *does* have one bit more mantissa than BF16, so where range is controlled (inference, normalized activations) it can be slightly more accurate.
+- **ML use:** inference and (with care) training. **The range problem:** FP16's max value is only **65504**. Activations and especially gradients in a large network routinely exceed that and overflow to `+inf`, which then poisons the whole tensor. The historical fix is **loss scaling** — multiply the loss by a big constant (e.g. 1024) before backprop to push tiny gradients up into FP16's normal range, then divide it back out. It works but it is fiddly, requires dynamic overflow detection, and is exactly the pain that BF16 was designed to eliminate. FP16 *does* have three more mantissa bits than BF16, so where range is controlled (inference, normalized activations) it can be slightly more accurate.
 
 ### BF16 — Brain Float 16 (1-8-7, 2 bytes)
 

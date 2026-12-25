@@ -6,7 +6,7 @@ ten: "If you find a spelling mistake while writing, you fix it in a second. If y
 try: "Write a short text with three hidden mistakes and give it to someone. How many do they find? Did they find one you did not know about?"
 ---
 
-In November 1994, a mathematics professor named Thomas Nicely noticed that his Pentium-based PC was producing slightly wrong answers when dividing certain pairs of floating-point numbers. The error was small — roughly 1 part in 9 billion in some cases — but it was reproducible and rooted in silicon: Intel's Pentium FPU used a lookup table with five missing entries in its SRT radix-4 divider, a bug that survived the entire design and simulation process undetected. Intel initially dismissed it as obscure; then admitted it; then spent <span class="usd">$</span>475 million replacing every affected chip. A bug that would have cost hours to fix in RTL cost a billion-dollar recall in silicon.
+In the summer of 1994, a mathematics professor named Thomas Nicely noticed that his Pentium-based PC was producing slightly wrong answers when dividing certain pairs of floating-point numbers. The error was small — roughly 1 part in 9 billion in some cases — but it was reproducible and rooted in silicon: Intel's Pentium FPU used a lookup table with five missing entries in its SRT radix-4 divider, a bug that survived the entire design and simulation process undetected. The story broke that November. Intel initially dismissed the bug as obscure; then admitted it; then spent <span class="usd">$</span>475 million replacing every affected chip. A bug that would have cost hours to fix in RTL cost nearly half a billion dollars in silicon.
 
 This chapter is about the discipline that exists to prevent exactly this. **Verification** is the process of proving — or at least gaining sufficient confidence — that a chip's RTL correctly implements its specification, before that RTL is translated to masks and baked into silicon. **Validation** extends this proof to the physical chip after it returns from the fab. Together, they consume **60–70% of the engineering effort** on a modern chip project — more than the design itself. Understanding why, and how, is essential reading for anyone who depends on silicon for training or inference: verification costs and risk are the main reason specialized AI silicon is expensive, slow to market, and cautiously iterated.
 
@@ -40,7 +40,7 @@ And it is getting harder, not easier. The 2024 Wilson Research Group study, run 
 
 ### The Pentium FDIV Bug — A Detailed Lesson
 
-The Pentium FDIV bug is the canonical example. The SRT divider algorithm computes quotient digits iteratively using a lookup table (PLA — Programmable Logic Array) that maps partial remainder ranges to quotient digit values. The table has 2,048 entries. Due to a transcription error during implementation, 5 entries that should have been −2 or +2 were left as 0.
+The Pentium FDIV bug is the canonical example. The SRT divider algorithm computes quotient digits iteratively using a lookup table (PLA — Programmable Logic Array) that maps partial remainder ranges to quotient digit values. The table has 2,048 entries. Due to a transcription error during implementation, 5 entries that should have been +2 were left as 0.
 
 ```text
 SRT Division Algorithm (simplified):
@@ -691,7 +691,7 @@ FEC tools (Synopsys Formality, Cadence Conformal) handle billion-gate designs in
 
 ## Emulation and FPGA Prototyping
 
-Simulation is thorough but **slow**. A billion-gate SoC simulates at **10–1,000 cycles per second** — a 1-second boot sequence requires 10⁹ cycles at 1 GHz, which would take 10⁶–10⁸ seconds (years) in software simulation. **Emulation** bridges this gap.
+Simulation is thorough but **slow**. A billion-gate SoC simulates at **10–1,000 cycles per second** — a 1-second boot sequence requires 10⁹ cycles at 1 GHz, which would take 10⁶–10⁸ seconds (weeks to years) in software simulation. **Emulation** bridges this gap.
 
 ### Why Emulation Exists
 

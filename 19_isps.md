@@ -135,7 +135,7 @@ where $g_R, g_G, g_B$ are chosen so that a gray reference patch comes out equal 
 The most computationally demanding stage. Photon shot noise (Poisson) and read noise degrade every image; at low light they dominate. ISP NR uses:
 
 - **Spatial NR:** a bilateral filter or guided filter — a weighted average of nearby pixels, with weights that decay with both spatial distance *and* color difference, so edges are not blurred. Kernel size is typically 5×5 to 9×9.
-- **Temporal NR (TNR):** align the current frame to the previous frame (motion estimation), then blend them. This halves noise variance per frame blended ($\sigma^2 \to \sigma^2/n$), at the cost of requiring a full-resolution motion-compensated reference frame in DDR (≈12–24 MB for 12MP at 16 bpp).
+- **Temporal NR (TNR):** align the current frame to the previous frame (motion estimation), then blend them. Averaging $n$ aligned frames divides the noise variance by $n$ ($\sigma^2 \to \sigma^2/n$), at the cost of requiring a full-resolution motion-compensated reference frame in DDR (≈12–24 MB for 12MP at 16 bpp).
 
 **Power note:** noise reduction, especially temporal NR with motion compensation, is usually the most power-hungry stage of a phone ISP, because it reads and writes reference frames from DRAM.
 
@@ -187,7 +187,7 @@ Why can't a CPU or GPU do this? Consider the throughput requirements:
 | 200 MP still, 5 fps burst | 1,000 Mpix/s | Burst mode |
 | 1B pix/s "dual camera" | 1,000 Mpix/s | Front + rear simultaneously |
 
-A CPU core at 3 GHz executing one instruction per clock would need to process **one pixel every 3 ns** to reach 333 Mpix/s — but each pixel requires ~50 operations across all stages. That's 16,700 MIPS, or roughly 20 A-class cores working flat-out on nothing else. Power: catastrophic. Latency: 100–200 ms instead of the sub-10 ms the pipeline achieves.
+A CPU core at 3 GHz executing one instruction per clock would need to process **one pixel every 3 ns** to reach 333 Mpix/s — but each pixel requires ~50 operations across all stages. That's 16,700 MIPS, or five to six 3 GHz cores at one instruction per clock, working flat-out on nothing else. Power: catastrophic. Latency: 100–200 ms instead of the sub-10 ms the pipeline achieves.
 
 The ISP achieves this by being **deeply pipelined and spatially parallel**:
 - Every stage runs simultaneously on different rows of pixels
@@ -265,9 +265,9 @@ Apple couples its ISP tightly with the Neural Engine (the "Photonic Engine" pipe
 
 The ISP is a **DMA master**: it pulls raw frames from a MIPI input buffer and pushes processed frames to an output buffer in DDR, all without CPU involvement. Its memory bandwidth at 4K@30 is roughly:
 
-$$\text{ISP BW} = 2 \times 3840 \times 2160 \times 1.5 \times 30 = 1.12\ \text{GB/s (read + write)}$$
+$$\text{ISP BW} = 2 \times 3840 \times 2160 \times 1.5 \times 30 \approx 0.75\ \text{GB/s (read + write)}$$
 
-At 4K@60 with temporal NR (requiring a reference frame): ~3.5–4 GB/s — a significant fraction of LPDDR5's 77 GB/s total.
+At 4K@60 with temporal NR, which also reads and writes a reference frame, it is about four times that: ~3 GB/s, for one camera and one output stream, out of the 51 GB/s of a phone's 64-bit LPDDR5-6400.
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
@@ -362,7 +362,7 @@ The boundary between classical ISP and neural network is dissolving. Several ISP
 | Face and portrait enhancement | Guided filter, frequency separation | Small learned enhancement networks applied to face regions |
 | Tone mapping | Global gamma + local | Lightweight Transformer or CNN |
 
-**Constraint:** these learned ISP stages run on an NPU at real-time video rates. At 4K@30 = 30 frames/second, you have **33 ms per frame** budget. A typical learned NR model with ~1M parameters at INT8 costs ~10M MACs/pixel × 8M pixels = 80G MACs/frame. At 10 TOPS (INT8 NPU), that is 8 ms — feasible, but it consumes most of a mid-tier NPU's budget.
+**Constraint:** these learned ISP stages run on an NPU at real-time video rates. At 4K@30 = 30 frames/second, you have **33 ms per frame** budget. A typical learned NR model that does most of its work at reduced resolution costs ~10K MACs/pixel × 8M pixels = 80G MACs/frame. An INT8 NPU that sustains 10 TMAC/s needs 8 ms for that — feasible, but at a realistic 25–50 % utilization it consumes most of a mid-tier NPU's budget.
 
 The trend for 2024–2026: **ISPs expose their internal buffers as NPU input/output interfaces**, letting vendors insert learned stages at any point in the pipeline — not just as a post-processing step, but inline between classical stages.
 

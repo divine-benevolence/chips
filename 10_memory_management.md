@@ -361,7 +361,7 @@ loader = DataLoader(
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
-<p>On a Grace Hopper node the GPU can read the CPU's 480 GB of LPDDR5X coherently at up to 900 GB/s, about a quarter of its HBM bandwidth. Which parts of an LLM workload (cold experts, long-context KV pages, optimizer state) could live there with little slowdown, and which would collapse throughput?</p>
+<p>On a Grace Hopper node the GPU can read the CPU's 480 GB of LPDDR5X coherently over NVLink-C2C at up to ~450 GB/s in that direction (900 GB/s counting both), about a tenth of its HBM bandwidth. Which parts of an LLM workload (cold experts, long-context KV pages, optimizer state) could live there with little slowdown, and which would collapse throughput?</p>
 </div>
 
 ## Tensor Layout, Contiguity, and Memory Management

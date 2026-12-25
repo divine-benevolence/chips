@@ -202,12 +202,12 @@ A single scalar core multiplying two `float32` values does one multiply per cycl
 | AVX2 | 256-bit | 8 | 4 | 32 | 2013 (Haswell) |
 | AVX-512 (F) | 512-bit | 16 | 8 | 64 | 2017 (Skylake-SP) |
 | AVX-512 VNNI | 512-bit | — | — | 64 (INT8 dots) | 2019 (Cascade Lake) |
-| AVX-512 BF16 | 512-bit | — | — | 32 (BF16 dots) | 2021 (Cooper Lake) |
+| AVX-512 BF16 | 512-bit | — | — | 32 (BF16 dots) | 2020 (Cooper Lake) |
 | AMX-INT8 / BF16 / FP16 | 8 tile registers × 1 KB | — | — | 1,024 INT8 MACs/cycle/core | 2023 (Sapphire Rapids); FP16 2024 (Granite Rapids) |
 
-**AVX-512 VNNI** (Vector Neural Network Instructions) adds `VPDPBUSD`: compute 4 INT8 dot-products and accumulate into INT32 in a single instruction, across 16 lanes in parallel = **64 INT8 MACs per cycle per core**. This is what enables ~1–4 TOPS/socket for INT8 inference on modern Intel Xeon.
+**AVX-512 VNNI** (Vector Neural Network Instructions) adds `VPDPBUSD`: compute 4 INT8 dot-products and accumulate into INT32 in a single instruction, across 16 lanes in parallel = **64 INT8 MACs per instruction**. With two 512-bit ports per core, a 28-core Cascade Lake socket at ~2 GHz peaks near 14 TOPS INT8 on paper.
 
-**AMX (Advanced Matrix Extensions)** goes further. It adds **2D tile registers** (8 tiles × 1 KB = 8 KB) and dedicated **TMUL hardware**: one tile instruction multiplies a 16×64 INT8 tile by a 64×16 tile (16,384 MACs) over 16 cycles, i.e. 1,024 INT8 MACs or 512 BF16 MACs per cycle per core — essentially a small systolic array bolted onto each core. A Sapphire Rapids core achieves **~1.4 TFLOPS BF16** with AMX, a 32× jump over scalar FP32.
+**AMX (Advanced Matrix Extensions)** goes further. It adds **2D tile registers** (8 tiles × 1 KB = 8 KB) and dedicated **TMUL hardware**: one tile instruction multiplies a 16×64 INT8 tile by a 64×16 tile (16,384 MACs) over 16 cycles, i.e. 1,024 INT8 MACs or 512 BF16 MACs per cycle per core — essentially a small systolic array bolted onto each core. At ~2 GHz a Sapphire Rapids core peaks near **2 TFLOPS BF16** with AMX (1,024 FLOPs per cycle), 16× its AVX-512 FP32 peak of 64 FLOPs per cycle.
 
 ```python
 import torch
@@ -271,7 +271,7 @@ print(f"PyTorch using {torch.get_num_threads()} threads")
 
 ### NUMA (Non-Uniform Memory Access)
 
-A multi-socket server has **NUMA**: each CPU socket has its own directly attached DRAM bank, and accessing the *other* socket's memory crosses an inter-socket link (e.g., AMD Infinity Fabric, Intel UPI). Local DRAM: ~60 ns; remote DRAM: ~130 ns — a 2× penalty. For large ML workloads on CPU, **NUMA-aware allocation** (keeping data on the socket that processes it) matters.
+A multi-socket server has **NUMA**: each CPU socket has its own directly attached DRAM bank, and accessing the *other* socket's memory crosses an inter-socket link (e.g., AMD Infinity Fabric, Intel UPI). Local DRAM: ~90–120 ns; remote DRAM: ~150–200 ns — a penalty of up to 2×. For large ML workloads on CPU, **NUMA-aware allocation** (keeping data on the socket that processes it) matters.
 
 ```python
 # Check NUMA topology with numactl (Linux):

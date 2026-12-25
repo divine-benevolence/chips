@@ -199,7 +199,7 @@ For comparison, the fuel rods in a pressurized-water reactor run at roughly 50�
 <div class="flow">
   <div class="flow-node accent wide">Passive heatsink (fins)<br/><small>up to ~5 W/cm² — adequate for CPUs at 65 W TDP, not AI accelerators</small></div>
   <div class="flow-arrow accent"></div>
-  <div class="flow-node green wide">Forced-air cooling (fans + heatsink)<br/><small>up to ~15–25 W/cm² — workstation GPUs, PCIe server cards up to ~350 W</small></div>
+  <div class="flow-node green wide">Forced-air cooling (fans + heatsink)<br/><small>tens of W/cm² — workstation GPUs, PCIe server cards up to ~350 W; at the limit (~86 W/cm², very large heatsinks) the 700 W H100 in an 8U box</small></div>
   <div class="flow-arrow accent"></div>
   <div class="flow-node blue wide">Direct liquid cooling (DLC) — cold plate on die<br/><small>up to ~150 W/cm² and beyond — standard for B200/B300-class racks; GB200/GB300 NVL72 is liquid-cooled by design</small></div>
   <div class="flow-arrow accent"></div>

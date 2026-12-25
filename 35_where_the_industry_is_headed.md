@@ -159,7 +159,7 @@ For ML inference the practical win is **KV-cache tiering**: keep active sequence
 
 ## Co-Packaged Optics and Silicon Photonics
 
-Electrical interconnects become exponentially more expensive per bit as distance increases and bandwidth scales. The energy cost to move a bit across a PCB trace at 56 Gbps is ~5–10 pJ/bit; across a 1m copper cable at 100 Gbps, ~15–25 pJ/bit; over a 100m fiber with an optical transceiver, ~2–5 pJ/bit. At long distances, **photons are already cheaper than electrons**.
+Electrical interconnects become exponentially more expensive per bit as distance increases and bandwidth scales. The energy cost to move a bit across a PCB trace at 56 Gbps is ~5–10 pJ/bit; across a 1–2 m copper cable at 100–200 Gbps per lane, ~5–10 pJ/bit, and more once retimers are needed; over 100 m of fiber with pluggable transceivers, ~18–20 pJ/bit, almost all of it in the modules and hardly any in the fiber. Beyond a few metres copper stops working at these rates, so **the question is not whether to use light, but how close to the chip to start**.
 
 The challenge is the last millimeter: electrical I/O remains necessary at the chip boundary. **Co-packaged optics (CPO)** eliminates the separate pluggable transceiver module and integrates the optical engine — modulator, detector, fiber coupler — directly into the chip package:
 
@@ -170,7 +170,7 @@ The challenge is the last millimeter: electrical I/O remains necessary at the ch
     <div class="compare-title">Traditional Pluggable Module</div>
     <ul>
       <li>PCB → electrical trace (~10 cm) → cage → QSFP-DD pluggable → fiber</li>
-      <li>~2–3 pJ/bit total; transceiver is ~15–20 W per 400G port</li>
+      <li>~18–20 pJ/bit total; transceiver is ~15–20 W per 800G port</li>
       <li>SerDes runs at 56–112 Gbps per lane; reach limited</li>
       <li>Bandwidth density limited by front-panel port count</li>
     </ul>
@@ -180,7 +180,7 @@ The challenge is the last millimeter: electrical I/O remains necessary at the ch
     <ul>
       <li>Silicon photonic die integrated in same package as switch/GPU ASIC</li>
       <li>Electrical connection between dies is < 5 mm (intra-package)</li>
-      <li>~0.5–1 pJ/bit total; 3–5× power reduction per bit</li>
+      <li>~5–7 pJ/bit total; ~3× power reduction per bit</li>
       <li>Bandwidth density improves ~5× vs pluggable</li>
     </ul>
   </div>
@@ -201,7 +201,7 @@ For ML practitioners: CPO primarily matters for **multi-rack and inter-datacente
 
 ### The von Neumann Bottleneck
 
-Every compute device described in this guide is a **von Neumann machine**: compute logic and memory are physically separate, connected by a bus. The energy cost of reading a weight from SRAM and delivering it to an ALU is roughly 200–1,000× the energy of performing the multiply-accumulate on that weight. The compute is nearly free; the movement is the cost.
+Every compute device described in this guide is a **von Neumann machine**: compute logic and memory are physically separate, connected by a bus. The energy cost of reading a weight from DRAM and delivering it to an ALU is roughly 200–1,000× the energy of performing the multiply-accumulate on that weight. The compute is nearly free; the movement is the cost.
 
 **Processing-in-Memory (PIM)** or **compute-in-memory (CIM)** places simple arithmetic units directly inside or adjacent to the memory array, eliminating the bulk of data movement:
 
@@ -226,11 +226,11 @@ Every compute device described in this guide is a **von Neumann machine**: compu
 
 ## Wafer-Scale Computing
 
-**Cerebras Systems** built the largest chip ever manufactured: the **Wafer Scale Engine 3 (WSE-3)**, shipped 2024. It is a single die spanning an entire 300mm silicon wafer — approximately 46,225 mm² (vs 815 mm² for H100). Key specs:
+**Cerebras Systems** built the largest chip ever manufactured: the **Wafer Scale Engine 3 (WSE-3)**, shipped 2024. It is a single die spanning an entire 300mm silicon wafer — approximately 46,225 mm² (vs 814 mm² for H100). Key specs:
 
 | | H100 SXM5 | Cerebras WSE-3 |
 |--|:---------:|:--------------:|
-| Die area | ~815 mm² | ~46,225 mm² |
+| Die area | ~814 mm² | ~46,225 mm² |
 | Transistors | ~80 B | ~4 trillion |
 | SRAM on-chip | ~50 MB L2 (+ ~30 MB SMEM/L1) | ~44 GB |
 | Core count | 132 SMs | 900,000 cores |

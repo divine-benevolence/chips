@@ -515,7 +515,7 @@ The practical workflow this chapter hands you:
 ## Key Takeaways
 
 - **Decode is memory-bandwidth-bound.** At batch=1 the token-rate ceiling is `HBM_BW / model_bytes`: a 70B INT8 model on an H100 (70 GB ÷ 3.35 TB/s) tops out near **~48 tok/s**, regardless of tensor-core peak.
-- The **KV-cache** trades compute for memory and is sized by $2 \times L \times n_{kv} \times d_{head} \times \text{seq} \times \text{batch} \times \text{bytes}$. It grows with context and batch and **routinely exceeds the weights** (≈98% at 128k context; 4× the weights at batch 64 / 8k).
+- The **KV-cache** trades compute for memory and is sized by $2 \times L \times n_{kv} \times d_{head} \times \text{seq} \times \text{batch} \times \text{bytes}$. It grows with context and batch and **routinely exceeds the weights** (≈104% at 128k context; 4× the weights at batch 64 / 8k).
 - **GQA/MQA** cut $n_{kv}$ (a 32→8 head reduction is a 4× KV cut), **MLA** caches a compressed latent instead, **KV quantization** cuts the byte width (2–4×), **PagedAttention** kills fragmentation, and **prefix caching** removes redundant prefill — all to fit more concurrent sequences.
 - **Batching raises arithmetic intensity** (AI ≈ batch). It buys throughput by amortizing weight reads, at the cost of per-token latency — the throughput-vs-latency tradeoff. **Continuous batching** keeps the GPU full; KV-cache capacity caps how far you can go.
 - **Prefill is compute-bound** (big GEMM, optimize FLOPs, governs TTFT); **decode is memory-bound** (GEMV, optimize bytes, governs TPOT). **Chunked prefill** interleaves them.

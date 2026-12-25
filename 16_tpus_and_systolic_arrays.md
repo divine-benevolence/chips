@@ -22,7 +22,7 @@ The total compute is $2 \cdot M \cdot K \cdot N$ floating-point operations (one 
 
 The naive way to compute a GEMM is to stream matrix rows and columns from memory. The problem: at machine-learning scale, memory bandwidth becomes the bottleneck. As we established in [Chapter 11 — Memory Wall & Bandwidth](./11_memory_wall_and_bandwidth.md), bandwidth is precious and compute is cheap — the goal is to *maximize arithmetic intensity* (FLOPs per byte of memory traffic).
 
-> **Arithmetic intensity of a naive GEMM:** Loading A costs $M \times K \times \text{bytes/element}$; loading B costs $K \times N \times \text{bytes/element}$; storing C costs $M \times N \times \text{bytes/element}$. For large square matrices ($M=K=N=n$) in BF16 (2 bytes), total I/O = $4n^2$ bytes, total FLOPs = $2n^3$, so arithmetic intensity = $n/2$. At $n = 1024$, that is 512 FLOP/byte — solidly in the compute-bound region. But the naive implementation doesn't achieve this; it re-reads tiles unnecessarily.
+> **Arithmetic intensity of a naive GEMM:** Loading A costs $M \times K \times \text{bytes/element}$; loading B costs $K \times N \times \text{bytes/element}$; storing C costs $M \times N \times \text{bytes/element}$. For large square matrices ($M=K=N=n$) in BF16 (2 bytes), total I/O = $6n^2$ bytes, total FLOPs = $2n^3$, so arithmetic intensity = $n/3$ (the same result as in Chapter 11). At $n = 1024$, that is ~341 FLOP/byte — in the compute-bound region of most chips. But the naive implementation doesn't achieve this; it re-reads tiles unnecessarily.
 
 The systolic array is the hardware answer to maximizing data reuse.
 
@@ -331,7 +331,7 @@ A single TPU chip is powerful, but the real advantage of TPUs at Google's scale 
   <div class="flow-arrow accent"></div>
   <div class="flow-node blue wide">TPU Pod Slice (e.g. 4×4×4 = 64 chips)</div>
   <div class="flow-arrow accent"></div>
-  <div class="flow-node purple wide">Full Pod (256–8960 chips) — one logical supercomputer</div>
+  <div class="flow-node purple wide">Full Pod (256–9,600 chips) — one logical supercomputer</div>
   <div class="flow-arrow accent"></div>
   <div class="flow-node orange wide">Multi-Pod Cluster (100k+ chips via Titanium fabric)</div>
 </div>
@@ -458,7 +458,7 @@ The systolic array's efficiency at dense GEMM is so high that almost every purpo
 
 Understanding TPU architecture converts several mysterious constraints into clear engineering decisions:
 
-**1. Pad your shapes to multiples of 128 (or 256).** The MXU tiles in 128-element increments. A linear layer with output dimension 4097 wastes 127/128 of the last MXU tile. In practice: always choose hidden sizes divisible by 128. `nn.Linear(8192, 8192)` is ideal; `nn.Linear(8192, 8193)` wastes ≈1% of cycles.
+**1. Pad your shapes to multiples of 128 (or 256).** The MXU tiles in 128-element increments. A linear layer with output dimension 4097 wastes 127/128 of the last MXU tile. In practice: always choose hidden sizes divisible by 128. `nn.Linear(8192, 8192)` is ideal; `nn.Linear(8192, 8193)` wastes ≈1.5% of cycles.
 
 **2. bf16 (and now FP8/FP4) is the native dtype for TPU training.** The MXU multiplies bf16 natively; FP32 matmuls are emulated with three or six bf16 passes, so they run several times slower. Train in bf16 with FP32 accumulation unless you have a specific reason not to.
 

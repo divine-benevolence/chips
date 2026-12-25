@@ -34,7 +34,7 @@ Typical energy costs for electrical signaling:
 | NVLink (H100/B200 class, copper in the rack) | a few pJ/bit (estimate; not published) | within a rack |
 | 800G pluggable optical module | ~18–20 pJ/bit (15–16 W) | 100 m–2 km |
 
-As link rates climb (100G → 400G → 800G → 1.6T per lane), driving increasingly capacitive traces at increasingly high frequencies costs more energy. A 51.2 Tb/s switch ASIC (like NVIDIA Spectrum-X or Broadcom Tomahawk 5) needs ~35–50 TB/s of total I/O bandwidth; delivering that electrically over long reach consumes a substantial fraction of the chip's total power budget in SerDes alone.
+As link rates climb (100G → 400G → 800G → 1.6T per port), driving increasingly capacitive traces at increasingly high frequencies costs more energy. A 51.2 Tb/s switch ASIC (like NVIDIA Spectrum-X or Broadcom Tomahawk 5) moves 6.4 TB/s in each direction; delivering that electrically over long reach consumes a substantial fraction of the chip's total power budget in SerDes alone.
 
 The **reach** problem is equally limiting: at 112 Gbaud (the current leading edge for electrical SerDes), reliable reaches over copper are ~2–5 cm on a PCIe connector and ~30–50 cm on a differential trace before equalization becomes impractical.
 
@@ -117,7 +117,7 @@ The fundamental limitation: **the electrical reach from ASIC to module cage is ~
       <li>ASIC → ~2 mm package trace → optical engine → fiber</li>
       <li>SerDes power: ~1–2 pJ/bit (short reach)</li>
       <li>Optical engine: ~3–5 W per 800G port</li>
-      <li>Total I/O power: ~35–50 % lower vs pluggable</li>
+      <li>Total I/O power: ~65–70 % lower vs pluggable</li>
       <li>Advantages: energy, bandwidth density, signal integrity</li>
     </ul>
   </div>

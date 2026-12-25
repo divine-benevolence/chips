@@ -109,7 +109,7 @@ The SM is the fundamental compute unit of a GPU — analogous to a CPU core, but
 - Tensor Core FP16/BF16 throughput: **~989 TFLOPS dense** (~1,979 with 2:4 sparsity)
 - Tensor Core FP8 throughput: **~1,979 TFLOPS dense** (~3,958 with 2:4 sparsity)
 
-The >16× gap between CUDA core and Tensor Core throughput is the reason that any ML kernel worth running must hit Tensor Cores.
+The ~16× gap between CUDA core and Tensor Core throughput is the reason that any ML kernel worth running must hit Tensor Cores.
 
 <div class="die-wrap">
 <div class="die-frame">
@@ -350,7 +350,7 @@ Tensor Core capabilities have expanded with each GPU generation:
 
 Hopper dropped the INT4 Tensor Core path that Turing and Ampere had; Blackwell replaced it with FP4, and Blackwell Ultra traded away most FP64 and INT8 throughput to spend the area on more FP4. (Rubin's per-format rates beyond FP4 had not been fully published at the time of writing.)
 
-**TF32 (TensorFloat-32):** NVIDIA's hybrid format — 8 exponent bits, 10 mantissa bits, 19 bits total — that fits in a 32-bit storage location but uses only 19 significant bits for computation. Introduced in Ampere, TF32 allows `torch.matmul` on FP32 inputs to automatically use Tensor Cores with minimal accuracy loss. Enabled by default in PyTorch since 1.11.
+**TF32 (TensorFloat-32):** NVIDIA's hybrid format — 8 exponent bits, 10 mantissa bits, 19 bits total — that fits in a 32-bit storage location but uses only 19 significant bits for computation. Introduced in Ampere, TF32 allows `torch.matmul` on FP32 inputs to automatically use Tensor Cores with minimal accuracy loss. PyTorch used it for matmuls by default from 1.7 to 1.11; since 1.12 you opt in with `torch.set_float32_matmul_precision("high")` (convolutions still use it by default).
 
 ```python
 import torch

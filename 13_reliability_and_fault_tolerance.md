@@ -60,7 +60,7 @@ So an unprotected 32 GB DIMM would see a soft error every ~5 months, and a serve
 
 ### Hard Errors: Wearout Mechanisms
 
-**Electromigration:** when large currents flow through thin metal wires (which, at 3 nm process nodes, are only a few atoms wide), momentum transfer from electrons gradually displaces metal atoms. Over years of operation, this can create voids (open circuits) or hillocks (short circuits). Accelerated dramatically by high temperature — the rate roughly doubles for every 10°C increase (Arrhenius relationship).
+**Electromigration:** when large currents flow through thin metal wires (which, at 3 nm process nodes, are only some tens of atoms wide), momentum transfer from electrons gradually displaces metal atoms. Over years of operation, this can create voids (open circuits) or hillocks (short circuits). Accelerated dramatically by high temperature — the rate roughly doubles for every 10°C increase (Arrhenius relationship).
 
 **Negative Bias Temperature Instability (NBTI):** a wearout mechanism in PMOS transistors under sustained negative gate voltage. Gradually shifts threshold voltage, slowing transistors and eventually causing timing failures. Worst at high temperature and high activity.
 
@@ -195,7 +195,7 @@ DRAM arrays are manufactured with extra rows and columns beyond the nominal capa
 
 ### Redundant Compute Cores for Yield (GPU)
 
-GPU dies ship with more shader multiprocessors (SMs) than the product specification requires. An RTX 4090 enables 128 of the 144 SMs on NVIDIA's AD102 die, and an H100 SXM enables 132 of GH100's 144. If up to 16 SMs are defective, the die still passes as a fully functional product — defective SMs are disabled via fusing. Dies with 128–143 functional SMs sell as 4090; dies with 100–127 functional SMs sell as lower-tier 4080/4070 variants. This **binning** dramatically improves yield and economics. See [Appendix A — How Chips Are Made](./appendix_a_how_chips_are_made.md) for the full yield/binning discussion.
+GPU dies ship with more shader multiprocessors (SMs) than the product specification requires. An RTX 4090 enables 128 of the 144 SMs on NVIDIA's AD102 die, and an H100 SXM enables 132 of GH100's 144. If up to 16 SMs are defective, the die still passes as a fully functional product — defective SMs are disabled via fusing. AD102 dies with more working SMs sell as the RTX 6000 Ada (142 enabled); dies with fewer sell as cut-down workstation cards such as the RTX 5880 Ada (110) and RTX 5000 Ada (100). This **binning** dramatically improves yield and economics. See [Appendix A — How Chips Are Made](./appendix_a_how_chips_are_made.md) for the full yield/binning discussion.
 
 ## Thermal Throttling and Reliability
 
@@ -469,7 +469,7 @@ At the lab rate of 1 FIT/Mbit: without ECC, ~470 silent corruptions over 30 days
 
 **Loss/gradient spike detection:** A single silent data corruption in the gradient accumulation buffer can inject a massive gradient spike, destabilizing training for many subsequent steps. Monitoring `loss` for sudden spikes (>3–5× normal) and having automatic rollback to the previous checkpoint is standard practice in large runs (used at OpenAI, Google, Anthropic).
 
-**Quantization and bit-flip sensitivity:** Lower-precision formats have smaller dynamic ranges. An INT4 weight has only 16 levels; a single bit flip in the most significant bit changes the value by 8 quantization steps — potentially a large perturbation. FP8 exponent bits are similarly sensitive (flipping the MSB of the exponent changes value by 128×). This means quantized models may be *more sensitive* to residual soft errors that ECC misses (e.g., in L1/shared memory without ECC on older GPUs). When deploying quantized models in high-reliability settings, prefer hardware with full ECC coverage including L1/SRAM (H100 has this; some older GPUs do not).
+**Quantization and bit-flip sensitivity:** Lower-precision formats have smaller dynamic ranges. An INT4 weight has only 16 levels; a single bit flip in the most significant bit changes the value by 8 quantization steps — potentially a large perturbation. FP8 exponent bits are similarly sensitive (flipping the MSB of E4M3's 4-bit exponent changes the value by 2⁸ = 256×). This means quantized models may be *more sensitive* to residual soft errors that ECC misses (e.g., in L1/shared memory without ECC on older GPUs). When deploying quantized models in high-reliability settings, prefer hardware with full ECC coverage including L1/SRAM (H100 has this; some older GPUs do not).
 
 **Detection beats hoping for robustness:** no model architecture reliably tolerates corrupted weights or gradients. Practical defenses are monitoring (loss and gradient-norm spikes, NaN/Inf checks), checksums on checkpoints, and periodically re-running a known batch on each GPU to catch mercurial hardware.
 

@@ -99,7 +99,7 @@ The cylindrical ingot is trimmed, then sliced into wafers using a **diamond wire
 
 1. **Lapping** — both surfaces ground flat with abrasive slurry, removing saw damage. Thickness variation reduced to ~2 µm.
 2. **Chemical etching** — removes residual mechanical damage and contamination.
-3. **CMP (Chemical-Mechanical Planarization)** — the final polish. An abrasive slurry (colloidal silica, pH ~10) removes material mechanically while the chemistry softens surface peaks. Wafers emerge mirror-smooth to within ~0.1 nm RMS roughness — flat enough that a 1 mm height variation across a 300 mm wafer would be like a millimeter-tall bump across a continent spanning many hundreds of kilometers.
+3. **CMP (Chemical-Mechanical Planarization)** — the final polish. An abrasive slurry (colloidal silica, pH ~10) removes material mechanically while the chemistry softens surface peaks. Wafers emerge mirror-smooth to within ~0.1 nm RMS roughness — so flat that if the wafer were scaled up to a continent 3,000 km wide, its bumps would be about a millimetre tall.
 
 | Parameter | Value |
 |-----------|-------|
@@ -111,7 +111,7 @@ The cylindrical ingot is trimmed, then sliced into wafers using a **diamond wire
 
 ## The Fabrication Environment: The Cleanroom
 
-The fab is built around the **cleanroom** — an environment of astonishing cleanliness. A single dust particle (diameter ~0.5 µm) landing on a wafer during patterning can destroy a die. A modern leading-edge cleanroom achieves **Class 1**: fewer than 1 particle ≥ 0.1 µm per cubic foot of air. For context, a hospital operating theater is roughly Class 1000 (1000 particles per cubic foot). Normal air is ~1,000,000 particles per cubic foot.
+The fab is built around the **cleanroom** — an environment of astonishing cleanliness. A single dust particle (diameter ~0.5 µm) landing on a wafer during patterning can destroy a die. A modern leading-edge cleanroom achieves **Class 1**: no more than 1 particle ≥ 0.5 µm per cubic foot of air. For context, a hospital operating theater is roughly Class 1000 (1000 particles per cubic foot). Normal air is ~1,000,000 particles per cubic foot.
 
 Maintaining this requires:
 - Massive HEPA and ULPA filter systems recirculating air constantly (the air turns over every 30–60 seconds)
@@ -189,18 +189,18 @@ Multi-patterning works, but at a steep cost: more process steps, more masks, mor
 
 ### EUV: The <span class="usd">$</span>200 Million Machine That Changed Everything
 
-**Extreme Ultraviolet (EUV) lithography** uses light at **13.5 nm** wavelength — nearly 15× shorter than ArF. At this wavelength, almost every material absorbs light (air itself is opaque to EUV), which is what makes EUV so difficult:
+**Extreme Ultraviolet (EUV) lithography** uses light at **13.5 nm** wavelength — about 14× shorter than ArF. At this wavelength, almost every material absorbs light (air itself is opaque to EUV), which is what makes EUV so difficult:
 
 <div class="diagram">
 <div class="diagram-title">Why EUV Is an Engineering Miracle</div>
 <div class="diagram-grid cols-2">
   <div class="diagram-card accent">
     <div class="card-title">The EUV Source</div>
-    <div class="card-desc">Tiny tin droplets (30 µm diameter) fall at 50,000 droplets/second; a 20 kW CO₂ laser hits each droplet twice (pre-pulse to flatten it, main pulse to vaporize it) creating a plasma at ~200,000 K that emits EUV. Conversion efficiency: ~5 %. Source power at resist: ~250 W.</div>
+    <div class="card-desc">Tiny tin droplets (30 µm diameter) fall at 50,000 droplets/second; a 20 kW CO₂ laser hits each droplet twice (pre-pulse to flatten it, main pulse to vaporize it) creating a plasma at ~200,000 K that emits EUV. Conversion efficiency: ~5 %. Source power where the light enters the scanner optics: ~250 W, and ~500 W on newer tools.</div>
   </div>
   <div class="diagram-card blue">
     <div class="card-title">All-Reflective Optics</div>
-    <div class="card-desc">You cannot use refractive lenses for EUV — glass absorbs it. All optical elements are mirrors with 40–50 alternating Mo/Si layers (each pair ~6.8 nm thick) acting as Bragg reflectors. Each mirror reflects ~70 % of EUV; a 6-mirror system passes ~7 % of source light to the wafer.</div>
+    <div class="card-desc">You cannot use refractive lenses for EUV — glass absorbs it. All optical elements are mirrors with 40–50 alternating Mo/Si layers (each pair ~6.8 nm thick) acting as Bragg reflectors. Each mirror reflects ~70 % of EUV; the 6 projection mirrors alone pass ~12 %, and with the illuminator mirrors and the reflective mask only ~1–2 % of the source light reaches the wafer.</div>
   </div>
   <div class="diagram-card green">
     <div class="card-title">Vacuum Environment</div>

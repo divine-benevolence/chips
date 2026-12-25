@@ -196,7 +196,7 @@ Any Gi can reach any Gj through ≤ 4 hops; full bisection at core level.
 
 All high-speed links (PCIe, NVLink, InfiniBand, CXL) use **SerDes (Serializer/Deserializer)** circuits. The raw compute data inside a chip flows on many parallel wide buses (e.g., 256-bit AXI). Sending 256 parallel wires off-chip over centimeters or meters is impractical (signal integrity, crosstalk, pin count). Instead:
 
-1. **Serialize**: convert 256-bit parallel to a single high-frequency serial stream (e.g., 32 GT/s × 8b = ~256 Gb/s on one wire pair)
+1. **Serialize**: convert a wide, slow parallel word (e.g. 32 bits at 1 GHz) to a single high-frequency serial stream (32 Gb/s on one wire pair, PCIe 5.0's rate)
 2. **Encode**: add DC balance, clock embedding, error detection (8b/10b, 128b/130b, or PAM4 for PCIe 6)
 3. **Equalize**: compensate for frequency-dependent signal degradation over the physical medium (copper, fiber)
 4. **Deserialize**: at the far end, recover clock and data, convert back to parallel
@@ -205,13 +205,13 @@ All high-speed links (PCIe, NVLink, InfiniBand, CXL) use **SerDes (Serializer/De
 
 ## Interconnect Comparison Table
 
-| Interconnect | Per-link BW (bidirectional) | Typical Use | Scope | Protocol | Latency |
+| Interconnect | Bandwidth (PCIe, CXL and network rows per direction; NVLink and xGMI both directions) | Typical Use | Scope | Protocol | Latency |
 |:------------:|:---------------------------:|:-----------:|:-----:|:--------:|:-------:|
 | AXI on-chip | 100s GB/s to TB/s | Block-to-block in SoC | Intra-die | ARM AMBA | <1 ns |
 | PCIe 4.0 x16 | 32 GB/s | GPU↔CPU, NIC, storage | Intra-node | PCIe 4.0 | ~500 ns |
 | PCIe 5.0 x16 | 64 GB/s | GPU↔CPU (modern servers) | Intra-node | PCIe 5.0 | ~500 ns |
 | PCIe 6.0 x16 | 128 GB/s | Next-gen servers | Intra-node | PCIe 6.0 | ~500 ns |
-| PCIe 7.0 x16 | 512 GB/s | Servers from ~2027 | Intra-node | PCIe 7.0 | ~500 ns |
+| PCIe 7.0 x16 | 256 GB/s | Servers from ~2027 | Intra-node | PCIe 7.0 | ~500 ns |
 | CXL 2.0 | 32–64 GB/s | Memory expansion, coherent | Intra-node | CXL/PCIe | ~200–300 ns |
 | NVLink 4 (H100) | ~900 GB/s (all 18 links) | GPU↔GPU direct | Intra-node | Proprietary | ~1–2 μs |
 | NVLink 5 (B200) | ~1,800 GB/s (all 18 links) | GPU↔GPU direct | Intra-node | Proprietary | ~1–2 μs |
@@ -341,7 +341,7 @@ print_allreduce(r4, "70B BF16 grads, 64 GPUs, 800G RoCE (100 GB/s)")
   Exposed time:   275.6 ms  (90% overlap assumed)
 ```
 
-The NVLink vs PCIe comparison is stark: the same all-reduce is ~28× faster over NVLink, the ratio of the two link bandwidths. That gap, more than raw FLOPs, is why multi-GPU training gravitated to NVLink-connected systems.
+The NVLink vs PCIe comparison is stark: the same all-reduce is ~28× faster over NVLink, the ratio of the two bandwidths used here (450 vs an effective 16 GB/s; at PCIe 4.0's full 32 GB/s it would still be ~14×). That gap, more than raw FLOPs, is why multi-GPU training gravitated to NVLink-connected systems.
 
 <div class="callout ponder">
 <span class="callout-title">Ponder</span>
