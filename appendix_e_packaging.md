@@ -320,7 +320,7 @@ None of these are software decisions — but they set the envelope within which 
 
 - **Packaging became a primary performance lever** as Moore's Law slowed. Getting dies physically close enables bandwidth that no off-package approach can match.
 - **2.5D (CoWoS-S, CoWoS-L)** places compute dies + HBM stacks on an interposer at ~40–55 µm micro-bump pitch, enabling TB/s-class memory bandwidth. Every modern AI accelerator uses it; CoWoS capacity was the AI supply bottleneck of 2023–25.
-- **HBM is 3D integration** — DRAM dies stacked via TSVs on a base die, giving a 1,024-bit-wide interface per stack. Five HBM3 stacks give H100 its 3.35 TB/s; eight HBM4 stacks give Rubin ~20 TB/s.
+- **HBM is 3D integration** — DRAM dies stacked via TSVs on a base die, giving a 1,024-bit-wide interface per stack. Five HBM3 stacks give H100 its 3.35 TB/s; eight HBM4 stacks give Rubin 19.2 TB/s.
 - **Chiplets** break a large monolithic die into smaller, higher-yield pieces assembled in-package. AMD's EPYC and NVIDIA Blackwell are flagship examples. Yield math makes this decisive at large die areas.
 - **Reticle limit (~858 mm²)** is the hard ceiling on a single die. To go bigger — more compute, more HBM — you must go multi-die.
 - **UCIe** is the emerging open standard for die-to-die interconnect, enabling a future chiplet ecosystem where compute, memory, and I/O dies from different vendors snap together.

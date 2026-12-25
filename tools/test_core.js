@@ -14,7 +14,7 @@ eq(C.yield(1000, .1), .3679, 'appendix E: 37%', 1e-3); eq(C.yield(500, .1), .606
 for (const k in C.PLOTS) { const p = C.PLOTS[k]; eq(p.math + p.ctl + p.mem + p.io, 100, 'the plot is used up: ' + k); }
 /* numbers in the Big Picture and the Wafer */
 const root = path.join(__dirname, '..'), acc = JSON.parse(fs.readFileSync(root + '/assets/data/accelerators.json', 'utf8')).chips, by = id => acc.find(c => c.id === id);
-eq(35000 / by('v100').bf16_tf, 280, '280 times the arithmetic'); eq(by('rubin').mem_tbps / by('v100').mem_tbps, 24.4, '24 times the bandwidth', .1); eq(by('h100').bf16_tf / by('h100').mem_tbps, 295, 'the ridge of an H100', .5); eq(by('h100').transistors_b, 80, '80 billion'); eq(3350 / 70, 48, '48 tokens per second', .5);
+eq(35000 / by('v100').bf16_tf, 280, '280 times the arithmetic'); eq(by('rubin').mem_tbps / by('v100').mem_tbps, 21.3, '21 times the bandwidth', .1); eq(by('h100').bf16_tf / by('h100').mem_tbps, 295, 'the ridge of an H100', .5); eq(by('h100').transistors_b, 80, '80 billion'); eq(3350 / 70, 48, '48 tokens per second', .5);
 const wf = fs.readFileSync(root + '/_data/wafer.yml', 'utf8').split('\n').filter(l => l.startsWith('- ')), names = new Set();
 eq(wf.length, 76, '76 dies'); wf.forEach((l, i) => { const u = l.match(/(\/[\w]+)\]$/); eq(!!u && fs.existsSync(root + u[1] + '.md'), true, 'page of die ' + l.slice(0, 40)); const nm = l.match(/^- \[\d, ("[^"]+"|[^,]+)/)[1]; eq(names.has(nm), false, 'die twice: ' + nm); names.add(nm); if (i) eq(+l[3] >= +wf[i - 1][3], true, 'in the order of the parts'); });
 console.log(bad ? bad + ' failed' : `${n} checks passed`); process.exit(bad ? 1 : 0);

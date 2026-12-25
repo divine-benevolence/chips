@@ -37,7 +37,7 @@ Modern chip generations improve along six distinct axes. Understanding which axe
   </div>
   <div class="diagram-card orange">
     <div class="card-title">5. Interconnect (NVLink / CXL)</div>
-    <div class="card-desc">GPU-to-GPU bandwidth for model parallelism. NVLink roughly doubles each generation (300 → 600 → 900 → 1,800 → 3,600 GB/s per GPU, V100 to Rubin). Enables larger distributed workloads efficiently (Ch 12).</div>
+    <div class="card-desc">GPU-to-GPU bandwidth for model parallelism. NVLink grows 1.5–2× each generation (300 → 600 → 900 → 1,800 → 3,000 GB/s per GPU, V100 to Rubin). Enables larger distributed workloads efficiently (Ch 12).</div>
   </div>
   <div class="diagram-card cyan">
     <div class="card-title">6. Packaging & Multi-Die</div>
@@ -76,14 +76,14 @@ The most important table for an ML practitioner. All figures are for SXM/HBM var
 | H200 SXM5 | Hopper | 2024 | TSMC 4N | 80 B | 67 | 989 (TC) | 1,979 | — | 141 | 4.8 | NVLink 4: 900 GB/s | 700 |
 | B200 SXM | Blackwell | 2024 | TSMC 4NP | 208 B (2 dies) | ~80 | 2,250 (TC) | 4,500 | 9,000 | 192 | 8.0 | NVLink 5: 1,800 GB/s | 1,000 |
 | B300 SXM | Blackwell Ultra | 2025 | TSMC 4NP | 208 B (2 dies) | ~75 | ~2,250 | ~4,500 | ~15,000 | 288 | 8.0 | NVLink 5: 1,800 GB/s | 1,100–1,400 |
-| Rubin | Rubin | 2026 | TSMC 3 nm class | 336 B (2 dies) | n/p | n/p | n/p | ~35,000 (training) | 288 HBM4 | ~20 | NVLink 6: 3,600 GB/s | n/p |
+| Rubin | Rubin | 2026 | TSMC 3 nm class | 336 B (2 dies) | n/p | n/p | n/p | ~35,000 (training) | 288 HBM4 | 19.2 | NVLink 6: 3,000 GB/s | n/p |
 
-All tensor figures are **dense** (no 2:4 sparsity bonus, which doubles the headline numbers NVIDIA usually quotes). **TC** = Tensor Core; **—** = not supported; **n/p** = not yet published. Rubin's figure is NVIDIA's NVFP4 training rate (50 PF for inference); its HBM4 bandwidth was announced at 22 TB/s and is reported nearer 20 TB/s in shipping parts. The same data, for every vendor, drives the [Accelerator Atlas](./atlas.html).
+All tensor figures are **dense** (no 2:4 sparsity bonus, which doubles the headline numbers NVIDIA usually quotes). **TC** = Tensor Core; **—** = not supported; **n/p** = not yet published. Rubin's figure is NVIDIA's NVFP4 training rate (50 PF for inference); its HBM4 bandwidth was announced at 22 TB/s and its NVLink at 3,600 GB/s, and NVIDIA lowered both figures in autumn 2026. The same data, for every vendor, drives the [Accelerator Atlas](./atlas.html).
 
 Key observations from this table:
 
 - **FP16 Tensor Core TFLOP/s** grew from 21 (P100 non-TC) → 125 → 312 → 989 → 2,250 over 8 years: roughly **106× in 8 years, or doubling every ~14 months**. Counting the new low-precision formats (FP8, then FP4) the headline grew far faster: B300's FP4 rate is ~700× P100's FP16. But FP32 non-tensor grew only ~7.5× over the same period.
-- **Memory bandwidth**: 0.72 → 8.0 TB/s ≈ 11× in 8 years — **roughly doubling every 2.3 years**. Far slower than compute. HBM4 on Rubin is the first jump large enough (~2.5×) to narrow the gap for a generation.
+- **Memory bandwidth**: 0.72 → 8.0 TB/s ≈ 11× in 8 years — **roughly doubling every 2.3 years**. Far slower than compute. HBM4 on Rubin is the first jump large enough (~2.4×) to narrow the gap for a generation.
 - **The bandwidth gap** (compute growth ÷ bandwidth growth): 106 / 11 ≈ **10× widening of the compute-to-bandwidth ratio at the same precision**, and ~40× if you let the precision fall from FP16 to FP4. This is the memory wall in numbers.
 - **H100 → H200**: same die, more and faster HBM (HBM3e vs HBM3). This is a pure **memory lever** generation — TFLOP/s unchanged, bandwidth +43%, capacity +76%.
 - **V100 Volta** introduced Tensor Cores — a pure **architectural/precision lever** that multiplied FP16 throughput by ~6× (21 → 125 TFLOP/s) on 12 nm, a refinement of Pascal's 16 nm rather than a new node.
@@ -178,7 +178,7 @@ AMD's GPU compute line has tracked TSMC process nodes closely, with the MI300X r
 | MI300X | 2023 | 5nm + 6nm | 8 XCDs | 163.4 | 1,307 | 2,615 | — | 192 HBM3 | 5.3 | 750 |
 | MI325X | 2024 | 5nm + 6nm | 8 XCDs | 163.4 | 1,307 | 2,615 | — | 256 HBM3e | 6.0 | 1,000 |
 | MI355X | 2025 | N3P + N6 | 8 XCDs | ~79 | ~2,500 | ~5,000 | ~10,000 (FP6 same) | 288 HBM3e | 8.0 | 1,400 |
-| MI455X | 2026 (announced) | 2 nm class | n/p | n/p | n/p | ~20,000 | ~40,000 | 432 HBM4 | ~19.6 | n/p |
+| MI455X | 2026 (announced) | 2 nm class | n/p | n/p | n/p | ~20,000 | ~40,000 | 432 HBM4 | 23.3 | n/p |
 
 Key observations:
 - **MI300X architecture**: 8 accelerator compute dies (XCDs) stacked on 4 I/O dies (IODs), assembled on a single package with TSVs. The memory-die separation allows each HBM stack to connect to a dedicated MID, which then connects to all GPU dies over the internal fabric. This is a **packaging architecture** innovation, not just a process improvement.
@@ -218,7 +218,7 @@ HBM (High Bandwidth Memory) is the stacked DRAM technology that enables AI GPU m
 | HBM2e | 2019 | 8 | 1,024 | 3.6 | ~461 GB/s | 8–16 GB | NVIDIA A100 (80 GB uses 5× 16 GB stacks) |
 | HBM3 | 2022 | 16 | 1,024 | 6.4 | ~819 GB/s | 16–24 GB | NVIDIA H100; doubled channel count vs HBM2e |
 | HBM3e | 2024 | 16 | 1,024 | 8–9.6 | ~1.0–1.2 TB/s | 24–36 GB | H200 (6 × 24 GB stacks, 141 GB usable), B200 (8 × 24 GB), B300 and MI355X (8 × 36 GB) |
-| HBM4 | 2026 | 32 | 2,048 | 8 (JEDEC); ~10–11 shipping | ~2.0–2.8 TB/s | 36–48 GB | JEDEC JESD270-4 (Apr 2025); volume from early 2026 for Rubin and MI455X |
+| HBM4 | 2026 | 32 | 2,048 | 8 (JEDEC); up to ~11 from memory makers | ~2.0–2.8 TB/s | 36–48 GB | JEDEC JESD270-4 (Apr 2025); volume from early 2026 for Rubin and MI455X |
 | HBM4E | 2027 | 32 | 2,048 | 12+ (target) | ~3+ TB/s | 48–64 GB | Samples late 2026 |
 
 Key observations:
@@ -378,7 +378,7 @@ Understanding the levers tells you which generational upgrades actually benefit 
 
 <details class="check">
 <summary>HBM4 doubles the interface width to 2,048 bits. Why doesn't per-stack bandwidth double over the fastest HBM3e?</summary>
-<p>The JEDEC baseline pin rate dropped to 8 Gb/s (from up to 9.6 Gb/s), trading speed for width and signal integrity; shipping parts at ~10–11 Gb/s land around 2.5–2.8 TB/s per stack.</p>
+<p>The JEDEC baseline pin rate dropped to 8 Gb/s (from up to 9.6 Gb/s), trading speed for width and signal integrity; memory makers sell parts at up to ~11 Gb/s (~2.8 TB/s per stack), but accelerators run them slower: Rubin at ~9.4 Gb/s, about 2.4 TB/s per stack.</p>
 </details>
 
 ## References

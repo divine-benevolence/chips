@@ -144,7 +144,7 @@ Every acronym, concept, and term that appears across the guide, defined in one p
 | **NCCL** | NVIDIA Collective Communications Library. Provides optimized collective operations (AllReduce, AllGather, ReduceScatter) over NVLink and network fabrics for multi-GPU training (Ch 28). |
 | **NoC** | Network-on-Chip. An on-chip communication infrastructure (routers, switches, links) that replaces ad-hoc bus wiring for complex SoCs with many IP blocks (Ch 12). |
 | **NPU** | Neural Processing Unit. A dedicated hardware block (in mobile SoCs, edge devices) optimized for inference workloads — INT8/FP16 GEMM at low power. Examples: Apple Neural Engine, Qualcomm Hexagon (Ch 17). |
-| **NVLink** | NVIDIA's GPU-to-GPU interconnect: 900 GB/s per GPU on H100 (NVLink 4), 1.8 TB/s on Blackwell (NVLink 5), 3.6 TB/s on Rubin (NVLink 6). NVL72 racks join 72 GPUs in one NVLink domain; NVLink Fusion (2025) licenses it to other companies' chips (Ch 12). |
+| **NVLink** | NVIDIA's GPU-to-GPU interconnect: 900 GB/s per GPU on H100 (NVLink 4), 1.8 TB/s on Blackwell (NVLink 5), 3.0 TB/s on Rubin (NVLink 6; 3.6 at launch). NVL72 racks join 72 GPUs in one NVLink domain; NVLink Fusion (2025) licenses it to other companies' chips (Ch 12). |
 | **NUMA** | Non-Uniform Memory Access. A multiprocessor memory architecture where access latency/bandwidth depends on which processor the memory is attached to (Ch 10). |
 | **NVL72** | NVIDIA's rack-scale system (GB200, GB300, Vera Rubin): 72 GPUs in one NVLink domain, ~120–130 kW, liquid-cooled (Ch 12, Ch 28). |
 

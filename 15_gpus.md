@@ -594,7 +594,7 @@ GPU generations follow a consistent pattern of expanding Tensor Core capabilitie
 | Hopper (H100) | 2022 | FP8 Tensor Cores; Transformer Engine; 4th-gen TC; HBM3 3.35 TB/s; NVLink 4 |
 | Blackwell (B200) | 2024 | FP4 Tensor Cores (NVFP4); 5th-gen TC; HBM3e 8 TB/s; NVLink 5; GB200 NVL72 |
 | Blackwell Ultra (B300) | 2025 | 1.5× FP4 throughput; 288 GB HBM3e; GB300 NVL72 |
-| Rubin (VR200) | 2026 | HBM4 (~20+ TB/s); NVLink 6 (3.6 TB/s); Vera CPU; NVL72 racks; paired with Groq-derived LPX decode racks |
+| Rubin (VR200) | 2026 | HBM4 (19.2 TB/s); NVLink 6 (3.0 TB/s); Vera CPU; NVL72 racks; paired with Groq-derived LPX decode racks |
 
 At BF16, each generation has roughly doubled to tripled tensor throughput while bandwidth grew 1.6–2.4×, so the BF16 ridge point stayed between ~140 and ~300 FLOP/byte. The real shift comes from new low-precision formats: each one doubles math per byte without making memory faster, so measured in each chip's fastest format the ridge has climbed from ~140 (V100) to ~1,900 (B300 FP4). See [Chapter 34](./34_generational_improvements.md) and the [Accelerator Atlas](./atlas.md).
 

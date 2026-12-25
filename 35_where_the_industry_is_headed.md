@@ -85,7 +85,7 @@ See [Appendix E — Packaging & Integration](./appendix_e_packaging.md) for deep
 <div class="diagram-grid cols-3">
   <div class="diagram-card accent">
     <div class="card-title">CoWoS (Chip-on-Wafer-on-Substrate)</div>
-    <div class="card-desc">TSMC's 2.5D interposer: GPU die + HBM stacks side-by-side on silicon interposer. Enables 3–8 TB/s of HBM bandwidth per package today, ~20 TB/s with HBM4. Used in A100, H100, MI300X; CoWoS-L (silicon bridges in an organic interposer) carries the two-die B200/B300 and Rubin.</div>
+    <div class="card-desc">TSMC's 2.5D interposer: GPU die + HBM stacks side-by-side on silicon interposer. Enables 3–8 TB/s of HBM bandwidth per package today, ~19 TB/s with HBM4. Used in A100, H100, MI300X; CoWoS-L (silicon bridges in an organic interposer) carries the two-die B200/B300 and Rubin.</div>
   </div>
   <div class="diagram-card blue">
     <div class="card-title">Hybrid Bonding / Cu-Cu Direct Bond</div>
@@ -120,10 +120,10 @@ HBM3e (deployed in H200, MI325X, B200) is approaching the bandwidth-density ceil
 |--|-------|------|
 | Bus width per stack | 1,024 bits | **2,048 bits** |
 | Channels per stack | 16 | **32** |
-| Data rate | 8–9.6 Gbps/pin | 8 Gbps (JEDEC); ~10–11 shipping |
+| Data rate | 8–9.6 Gbps/pin | 8 Gbps (JEDEC); ~9.4 in Rubin |
 | BW per stack | ~1.0–1.2 TB/s | **~2.0–2.8 TB/s** |
 | Stacks per GPU | 8 | 8 (Rubin), 12 (MI455X) |
-| Total BW | ~8 TB/s | **~20 TB/s** |
+| Total BW | ~8 TB/s | **~19 TB/s** |
 | Capacity per stack | 24–36 GB | 36 GB (12-high) → 48 GB (16-high) |
 
 HBM4's doubled bus width requires changes to both the DRAM stack and the logic die interface — it is a co-designed specification, not just a DRAM improvement. NVIDIA's Rubin and AMD's MI450/MI455X are the first accelerators built on it (2026). For the first time the base die can be made on a logic process (TSMC N12/N3-class), so GPU vendors can place custom logic under the DRAM stack; HBM4E follows in 2027.
@@ -433,8 +433,8 @@ Translating the above into actionable guidance:
 </details>
 
 <details class="check">
-<summary>HBM4 doubles the interface width. Why does a Rubin GPU get ~2.5× the bandwidth of B200 rather than 2×?</summary>
-<p>Width doubles (1,024 → 2,048 bits per stack) and the shipping pin rate (~10–11 Gb/s) is slightly above HBM3e's ~8 Gb/s in B200, so per-stack bandwidth rises ~2.5× with the same eight stacks.</p>
+<summary>HBM4 doubles the interface width. Why does a Rubin GPU get 2.4× the bandwidth of B200 rather than 2×?</summary>
+<p>Width doubles (1,024 → 2,048 bits per stack) and the pin rate Rubin uses (~9.4 Gb/s) is slightly above HBM3e's ~8 Gb/s in B200, so per-stack bandwidth rises 2.4× with the same eight stacks.</p>
 </details>
 
 <details class="check">

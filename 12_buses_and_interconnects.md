@@ -94,7 +94,7 @@ PCIe is general-purpose. For GPU-to-GPU communication, NVIDIA built **NVLink**: 
 | NVLink 3 | 50 GB/s | 12 | 600 GB/s | A100 (2020) |
 | NVLink 4 | 50 GB/s | 18 | ~900 GB/s | H100 (2022) |
 | NVLink 5 | 100 GB/s | 18 | ~1,800 GB/s | B200 (2024) |
-| NVLink 6 | 100 GB/s | 36 | ~3,600 GB/s | Rubin (2026) |
+| NVLink 6 | ~83 GB/s | 36 | ~3,000 GB/s (3,600 at launch) | Rubin (2026) |
 
 Compare NVLink 4 (~900 GB/s, both directions) with PCIe 5.0 x16 (~128 GB/s, both directions): **NVLink is ~7× faster** between GPUs, ~14× against PCIe 4.0. This is not an incremental improvement — it changes what is feasible.
 
@@ -104,7 +104,7 @@ Compare NVLink 4 (~900 GB/s, both directions) with PCIe 5.0 x16 (~128 GB/s, both
 - Any GPU can reach any other GPU at full ~900 GB/s bidirectional bandwidth
 - Aggregate GPU bandwidth inside the node: 8 × 900 GB/s = **7.2 TB/s**
 
-This is the **NVLink domain** (or island): a group of GPUs connected by NVLink/NVSwitch with near-uniform, extremely high bandwidth. An HGX/DGX H100 or B200 node is one 8-GPU domain. Since 2024 NVIDIA also builds **rack-scale** domains: a **GB200/GB300 NVL72** rack joins 72 GPUs through nine NVSwitch trays (18 switch chips) at 1.8 TB/s per GPU (~130 TB/s in total), and the **Vera Rubin NVL72** (2026) doubles the per-GPU link to 3.6 TB/s (~260 TB/s per rack). Beyond the rack, traffic still crosses PCIe to a NIC and the external network.
+This is the **NVLink domain** (or island): a group of GPUs connected by NVLink/NVSwitch with near-uniform, extremely high bandwidth. An HGX/DGX H100 or B200 node is one 8-GPU domain. Since 2024 NVIDIA also builds **rack-scale** domains: a **GB200/GB300 NVL72** rack joins 72 GPUs through nine NVSwitch trays (18 switch chips) at 1.8 TB/s per GPU (~130 TB/s in total), and the **Vera Rubin NVL72** (2026) raises the per-GPU link to 3.0 TB/s (216 TB/s per rack; announced as 3.6 and 260). Beyond the rack, traffic still crosses PCIe to a NIC and the external network.
 
 ### AMD Infinity Fabric
 
@@ -215,7 +215,7 @@ All high-speed links (PCIe, NVLink, InfiniBand, CXL) use **SerDes (Serializer/De
 | CXL 2.0 | 32–64 GB/s | Memory expansion, coherent | Intra-node | CXL/PCIe | ~200–300 ns |
 | NVLink 4 (H100) | ~900 GB/s (all 18 links) | GPU↔GPU direct | Intra-node | Proprietary | ~1–2 μs |
 | NVLink 5 (B200) | ~1,800 GB/s (all 18 links) | GPU↔GPU direct | Intra-node | Proprietary | ~1–2 μs |
-| NVLink 6 (Rubin) | ~3,600 GB/s | GPU↔GPU across an NVL72 rack | Rack | Proprietary | ~1–2 μs |
+| NVLink 6 (Rubin) | ~3,000 GB/s | GPU↔GPU across an NVL72 rack | Rack | Proprietary | ~1–2 μs |
 | AMD xGMI (MI300X) | ~896 GB/s | GPU↔GPU, GPU↔CPU | Intra-node | Infinity Fabric | ~1–2 μs |
 | UALink 1.0 | ~100 GB/s per x4 port per direction | Open accelerator scale-up | Rack | Open std | ~1 μs (target) |
 | InfiniBand NDR | ~50 GB/s/port | Cluster scale-out | Inter-node | IB/RDMA | ~1–2 μs |
@@ -359,7 +359,7 @@ The interconnect landscape splits into two regimes with very different character
     <div class="compare-title">Scale-Up (intra-node)</div>
     <ul>
       <li>Technology: NVLink / Infinity Fabric / UALink</li>
-      <li>Bandwidth: 0.9–3.6 TB/s per GPU</li>
+      <li>Bandwidth: 0.9–3.0 TB/s per GPU</li>
       <li>Latency: 1–2 μs</li>
       <li>Supports: tensor parallelism, expert parallelism</li>
       <li>Limit: 8 GPUs (HGX node) to 72 (NVL72 rack); larger domains announced for Rubin Ultra</li>
@@ -416,7 +416,7 @@ Three rules of thumb:
 
 - On-chip interconnects (AXI/NoC/crossbar) operate at TB/s and nanosecond latency; off-chip links step down dramatically in each dimension.
 - **PCIe** is the universal GPU↔CPU link (~32–256 GB/s per direction from Gen 4 to Gen 7); critical for data loading and offloading but a bottleneck for GPU-GPU traffic.
-- **NVLink/NVSwitch** provides 0.9–3.6 TB/s per GPU, ~7× PCIe 5.0, across 8-GPU nodes or 72-GPU racks, enabling tensor and expert parallelism that would be impractical otherwise.
+- **NVLink/NVSwitch** provides 0.9–3.0 TB/s per GPU, ~7× PCIe 5.0, across 8-GPU nodes or 72-GPU racks, enabling tensor and expert parallelism that would be impractical otherwise.
 - **CXL** adds cache-coherent memory expansion over PCIe PHY; key for cost-effective memory pooling in large-scale inference deployments.
 - **UALink** (open, Ethernet-class SerDes) and **NVLink Fusion** (NVIDIA-licensed) are the two routes to NVLink-class scale-up for non-NVIDIA silicon; first UALink switches arrive in late 2026.
 - **InfiniBand and RoCE** provide ~50–100 GB/s inter-node bandwidth for cluster scale-out; latency is 1–5 μs versus the ~1 μs of NVLink.

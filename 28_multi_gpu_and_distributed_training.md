@@ -236,7 +236,7 @@ The clever part of the Megatron scheme: pairing a **column-split** first matmul 
 
 - **What's communicated:** activations (the $Y$ partials), **twice per transformer block** (once forward, once backward), *every layer, every step*. This is frequent and latency-sensitive.
 - **Collective:** `all-reduce`, in the critical path of every layer.
-- **The interconnect demand:** because the all-reduce happens at *every* layer (every few hundred microseconds), TP only makes sense over **NVLink/NVSwitch** ([Ch 12](./12_buses_and_interconnects.md)) — ~900 GB/s within a node. Over PCIe or inter-node InfiniBand the per-layer all-reduce would dominate step time. **This is why TP stays within an NVLink island.** On an 8-GPU HGX server that island is 8 GPUs. On rack-scale systems (GB200/GB300 NVL72, and Vera Rubin NVL72 with NVLink 6 at 3.6 TB/s per GPU) it is 72 GPUs, which is why MoE expert parallelism now often spans a whole rack.
+- **The interconnect demand:** because the all-reduce happens at *every* layer (every few hundred microseconds), TP only makes sense over **NVLink/NVSwitch** ([Ch 12](./12_buses_and_interconnects.md)) — ~900 GB/s within a node. Over PCIe or inter-node InfiniBand the per-layer all-reduce would dominate step time. **This is why TP stays within an NVLink island.** On an 8-GPU HGX server that island is 8 GPUs. On rack-scale systems (GB200/GB300 NVL72, and Vera Rubin NVL72 with NVLink 6 at 3.0 TB/s per GPU) it is 72 GPUs, which is why MoE expert parallelism now often spans a whole rack.
 
 ### Pipeline Parallelism (PP): Split the Layers Into Stages
 
@@ -292,7 +292,7 @@ Real frontier runs use **all of these at once**, and — crucially — map each 
 <div class="diagram">
 <div class="diagram-title">3D Parallelism Mapped to the Network Hierarchy</div>
 <div class="flow">
-  <div class="flow-node blue wide">Tensor Parallel (TP) — inside the NVLink domain (900 GB/s–3.6 TB/s per GPU). Per-layer all-reduce. Degree 8 on HGX, up to 72 on NVL72.</div>
+  <div class="flow-node blue wide">Tensor Parallel (TP) — inside the NVLink domain (900 GB/s–3.0 TB/s per GPU). Per-layer all-reduce. Degree 8 on HGX, up to 72 on NVL72.</div>
   <div class="flow-arrow accent"></div>
   <div class="flow-node purple wide">Pipeline Parallel (PP) — across nodes, over InfiniBand (~50 GB/s). Small activation send/recv tolerates the slower link.</div>
   <div class="flow-arrow accent"></div>

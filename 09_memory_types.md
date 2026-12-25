@@ -23,7 +23,7 @@ No single memory technology is fast enough, big enough, and cheap enough to sati
   <div class="layer">L1 Cache — 32–128 KB, ~1–4 ns, on-core, ~3–6 TB/s</div>
   <div class="layer">L2 Cache — 256 KB–4 MB, ~4–12 ns, on-core or shared, ~1–2 TB/s</div>
   <div class="layer">L3 Cache — 4–512 MB, ~20–50 ns, shared across cores, ~200–500 GB/s</div>
-  <div class="layer">Main memory (DDR5 / LPDDR5X / GDDR7 / HBM3e / HBM4) — 4 GB–6 TB, ~80–120 ns, ~50–20,000 GB/s</div>
+  <div class="layer">Main memory (DDR5 / LPDDR5X / GDDR7 / HBM3e / HBM4) — 4 GB–6 TB, ~80–120 ns, ~50–23,000 GB/s</div>
   <div class="layer">NVMe SSD (NAND Flash) — 1–30+ TB, ~100 µs, ~7 GB/s</div>
   <div class="layer">HDD / Object Storage — PB scale, ms–seconds, ~0.2 GB/s</div>
 </div>
@@ -38,7 +38,7 @@ No single memory technology is fast enough, big enough, and cheap enough to sati
 | L2 Cache | 256 KB–16 MB | 5–15 ns / 15–50 cycles | 1–2 TB/s | N/A (on-die) | Yes |
 | L3 Cache | 8–512 MB | 20–50 ns / 60–150 cycles | 200–500 GB/s | N/A (on-die) | Yes |
 | DRAM (DDR5) | 8 GB–6 TB per server | 80–120 ns load-to-use | 50–70 GB/s per channel | 1× (reference) | Yes |
-| HBM3e / HBM4 (accelerator memory) | 80–432 GB per package | ~100–150 ns | 3,350–20,000 GB/s per package | several × DDR5 | Yes |
+| HBM3e / HBM4 (accelerator memory) | 80–432 GB per package | ~100–150 ns | 3,350–23,300 GB/s per package | several × DDR5 | Yes |
 | NVMe SSD | 500 GB–32 TB | 50–200 µs | 3–14 GB/s | ~<span class="usd">$</span>0.08–0.15/GB | **No** |
 | HDD | 1–30 TB | 5–20 ms | 0.1–0.3 GB/s | ~<span class="usd">$</span>0.02–0.03/GB | **No** |
 
@@ -207,7 +207,7 @@ Sliced open, an HBM package looks like this (not to scale; an HBM3e stack is ~0.
 | HBM2e | 410–460 GB/s | 8–16 GB | 8 | A100 80GB, MI250X, TPU v5p, Gaudi 3 |
 | HBM3 | up to 819 GB/s | 16–24 GB | 8–12 | H100, MI300X |
 | HBM3e | ~1.2 TB/s | 24–36 GB | 8–12 | H200, B200/B300, MI325X/MI355X, Ironwood, Trainium3 |
-| **HBM4** | ~2–2.8 TB/s (2,048-bit interface) | 24–64 GB | 12–16 | Rubin, MI455X (2026) |
+| **HBM4** | ~1.9–2.8 TB/s (2,048-bit interface) | 24–64 GB | 12–16 | Rubin, MI455X (2026) |
 
 HBM4 (JEDEC JESD270-4, April 2025) doubles the interface to 2,048 bits per stack, so it gains bandwidth mostly by going wider rather than faster, and allows the base die to be built on a logic process (TSMC N12/N3) so accelerator vendors can put custom logic under the DRAM. Samsung and Micron began volume shipments in early 2026.
 
@@ -220,8 +220,8 @@ HBM4 (JEDEC JESD270-4, April 2025) doubles the interface to 2,048 bits per stack
 | NVIDIA H200 SXM | HBM3e | 6 | 4,800 GB/s | 141 GB |
 | NVIDIA B200 | HBM3e | 8 | 8,000 GB/s | 180–192 GB |
 | AMD MI355X | HBM3e | 8 | 8,000 GB/s | 288 GB |
-| NVIDIA Rubin (2026) | HBM4 | 8 | ~20,000–22,000 GB/s | 288 GB |
-| AMD MI455X (2026) | HBM4 | 12 | ~19,600 GB/s | 432 GB |
+| NVIDIA Rubin (2026) | HBM4 | 8 | 19,200 GB/s | 288 GB |
+| AMD MI455X (2026) | HBM4 | 12 | 23,300 GB/s | 432 GB |
 | AMD MI300X | HBM3 | 8 | 5,300 GB/s | 192 GB |
 | RTX 5090 | GDDR7 | — | 1,792 GB/s | 32 GB |
 | Apple M3 Ultra | LPDDR5 | — | ~819 GB/s | up to 512 GB |
@@ -234,7 +234,7 @@ HBM4 (JEDEC JESD270-4, April 2025) doubles the interface to 2,048 bits per stack
   <div class="compare-side left">
     <div class="compare-title">High Bandwidth (HBM3e / GDDR6X)</div>
     <ul>
-      <li>1,000–22,000 GB/s per package</li>
+      <li>1,000–23,300 GB/s per package</li>
       <li>Small capacity (16–432 GB)</li>
       <li>Highest cost per GB, and supply-constrained</li>
       <li>Close to compute die (short traces → low latency)</li>

@@ -25,7 +25,7 @@ For accelerators the wall shows up as a ridge point (peak FLOP/s ÷ bandwidth, d
 | 2022 | H100 | 989 TFLOP/s (BF16) · 1,979 (FP8) | 3.35 TB/s (HBM3) | ~295 · ~591 |
 | 2024 | B200 | 2,250 (BF16) · 9,000 (FP4) | 8 TB/s (HBM3e) | ~281 · ~1,125 |
 | 2025 | B300 | 15,000 TFLOP/s (FP4) | 8 TB/s (HBM3e) | ~1,875 |
-| 2026 | Rubin (announced) | 35,000 TFLOP/s (FP4, training) | ~20–22 TB/s (HBM4) | ~1,600–1,750 |
+| 2026 | Rubin | 35,000 TFLOP/s (FP4, training) | 19.2 TB/s (HBM4) | ~1,820 |
 
 At a fixed precision the ridge drifts up slowly; each new low-precision format then makes it jump, because it doubles the math per byte of silicon without making memory any faster. Over twenty years of server hardware, Gholami et al. measured peak FLOP/s growing **3.0× every two years** against **1.6×** for DRAM bandwidth and **1.4×** for interconnect bandwidth. Today an H100 can do ~295 BF16 operations, and a B300 ~1,875 FP4 operations, for every byte it fetches from HBM.
 
